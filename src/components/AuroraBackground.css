@@ -6,7 +6,10 @@
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  background: #0a0a0b;
+  background:
+    radial-gradient(ellipse at 78% 37%, #16366780, transparent 48%),
+    radial-gradient(ellipse at 46% 100%, #331e653d, transparent 65%),
+    #060b16;
 }
 
 /* ── Orbital SVG ── */
@@ -25,20 +28,20 @@
 }
 
 @keyframes ao-twinkle {
-  0%, 100% { opacity: inherit; }
+  0%, 100% { opacity: .6; }
   50%       { opacity: 0.05; }
 }
 
 /* ── Ring strokes ── */
 
 .aurora__ring {
-  stroke: rgba(255, 255, 255, 0.12);
+  stroke: rgba(132, 192, 255, 0.18);
   stroke-width: 0.75;
   fill: none;
 }
 
 .aurora__ring--accent {
-  stroke: rgba(255, 255, 255, 0.20);
+  stroke: rgba(132, 192, 255, 0.16);
 }
 
 .aurora__ring--far {
@@ -53,9 +56,9 @@
 
 /* ── Animated dots ── */
 
-.aurora__dot { stroke: none; }
-.aurora__dot--amber { fill: #f59e0b; opacity: 0.90; }
-.aurora__dot--gold  { fill: #fbbf24; opacity: 0.80; }
+.aurora__dot { stroke: none; filter: url(#ao-glow); }
+.aurora__dot--cyan { fill: #58d6ff; opacity: 0.90; }
+.aurora__dot--violet  { fill: #ad9fff; opacity: 0.80; }
 .aurora__dot--blue  { fill: #93c5fd; opacity: 0.75; }
 
 /* ── Intensity modifier ── */
@@ -64,8 +67,8 @@
 .aurora--subtle .aurora__ring--accent{ stroke: rgba(255, 255, 255, 0.10); }
 .aurora--subtle .aurora__ring--far   { stroke: rgba(255, 255, 255, 0.03); }
 .aurora--subtle .aurora__ring--sm    { stroke: rgba(255, 255, 255, 0.04); }
-.aurora--subtle .aurora__dot--amber  { opacity: 0.50; }
-.aurora--subtle .aurora__dot--gold   { opacity: 0.45; }
+.aurora--subtle .aurora__dot--cyan  { opacity: 0.50; }
+.aurora--subtle .aurora__dot--violet   { opacity: 0.45; }
 .aurora--subtle .aurora__dot--blue   { opacity: 0.40; }
 
 /* ── Grain texture ── */
@@ -85,4 +88,8 @@
   .aurora__ring--sm {
     display: none;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora__star--twinkle { animation: none; }
 }

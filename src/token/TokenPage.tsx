@@ -7,20 +7,20 @@ const NAV_ITEMS = [
   {
     icon: '👤',
     title: 'About Me',
-    sub: 'Quality manager, 10-year aerospace veteran',
+    sub: 'From the shop floor to building software',
     href: '/#about',
   },
   {
     icon: '💻',
     title: 'Projects',
-    sub: '6 production tools shipped from the shop floor',
+    sub: 'Selected software and manufacturing projects',
     href: '/#work',
   },
   {
     icon: '⚙️',
-    title: 'Services',
+    title: 'Leva LLC',
     sub: '3D scanning, LiDAR mapping, AI prototyping',
-    href: '/#ventures',
+    href: '/leva',
   },
   {
     icon: '🛒',

@@ -3,7 +3,21 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'wholesale-dev-routes',
+      configureServer(server) {
+        // Match the Cloudflare Pages wholesale function on local product links.
+        server.middlewares.use((req, _res, next) => {
+          if (req.headers.accept?.includes('text/html') && /^\/wholesale(?:[/?]|$)/.test(req.url || '')) {
+            req.url = '/wholesale/index.html'
+          }
+          next()
+        })
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),

@@ -4,7 +4,7 @@ import {
 } from 'react'
 import { storeProducts } from '../data/store'
 import {
-  getOffer,
+  getOffer, wholesaleOffers,
   formatUSD,
   merchandiseSubtotalCents,
   normalizeQuantity,
@@ -59,6 +59,16 @@ function publicUrl(offer: WholesaleOffer): string {
 
 export default function WholesalePage() {
   const offer = useMemo(() => getOffer(slugFromPath()), [])
+  if (!slugFromPath()) return <div className="wh">
+    <Header />
+    <main className="wh-main wh-main--empty">
+      <h1 className="wh-notfound__title">Wholesale catalog</h1>
+      <p className="wh-notfound__body">Choose a product to view quantities and request an order.</p>
+      {wholesaleOffers.map(item => <a key={item.slug} href={'/wholesale/'+item.slug}
+        className="wh-btn wh-btn--primary wh-btn--inline">{item.productName} →</a>)}
+    </main>
+    <Footer />
+  </div>
   if (!offer) return <NotFound />
   return <Quote offer={offer} />
 }

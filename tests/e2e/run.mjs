@@ -71,7 +71,7 @@ try {
   await waitFor(API_BARE, 'wrangler pages dev (no destination)')
 
   let failed = 0
-  for (const suite of ['./api.mjs', './ui.mjs', './store.mjs', './submit.mjs', './handoff.mjs']) {
+  for (const suite of ['./api.mjs', './ui.mjs', './store.mjs', './submit.mjs', './handoff.mjs', './portfolio.mjs']) {
     console.log(`\n═══ ${suite.replace('./', '')} ═══`)
     failed += await run(suite)
   }

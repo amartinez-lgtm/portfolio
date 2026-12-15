@@ -1,163 +1,64 @@
-export interface Project {
-  id: string
-  name: string
-  tagline: string
-  description: string
-  loc: string
-  tags: string[]
-  url?: string
-  highlight?: string
-  aiNote?: string
-}
-
-export interface SideHustle {
-  id: string
-  name: string
-  tagline: string
-  description: string
-  tags: string[]
-  status: 'active' | 'in-progress' | 'planned'
-}
-
-export interface CareerStory {
-  id: string
-  title: string
-  hook: string
-  body: string
-  tags: string[]
-}
-
-export const projects: Project[] = [
+export const projects = [
   {
-    id: 'qms',
-    name: 'QMS',
-    tagline: 'Full AS9100D quality lifecycle system',
-    description:
-      'End-to-end quality management system for an AS9100-certified aerospace machine shop. Covers NCRs, CARs, document control, supplier management, internal audits, and management review — replacing a patchwork of spreadsheets and paper forms.',
-    loc: '70K LOC',
-    tags: ['TypeScript', 'React', 'AS9100D', 'PostgreSQL'],
-    url: 'https://qms.ffmfg.com',
+    slug: 'estimating', sector: 'Construction', status: 'Delivered · In refinement',
+    title: 'Commercial estimating',
+    summary: 'I built a custom estimating system for a commercial drywall contractor.',
+    problem: 'The contractor needed software that fit how they prepare estimates. The useful starting point was a real estimate and the decisions behind it.',
+    progress: 'I delivered the estimating system and I’m refining it. Delivery is where a different set of questions begins. Which steps still feel slow on a busy day? Where does an estimator need room to make a judgment call?',
   },
   {
-    id: 'inspectai',
-    name: 'InspectAI',
-    tagline: 'FAI, PPAP, FMEA, and control plan automation — seconds, not days',
-    description:
-      'Automates the most time-consuming documentation in aerospace manufacturing. InspectAI compiles First Article Inspection packages, PPAPs, FMEAs, and control plans — pulling from engineering drawings, inspection data, and quality records to produce complete, standards-compliant deliverables in seconds. What used to take a quality engineer days of manual assembly now runs on demand. The auto-balloon engine parses engineering drawings with 100% accuracy (benchmarked against GPT-4V at ~70%, then replaced with a deterministic geometry parser).',
-    loc: '38K LOC',
-    tags: ['TypeScript', 'React', 'PDF Processing', 'Computer Vision', 'PPAP', 'FMEA'],
-    url: 'https://inspectai.ffmfg.com',
-    highlight: 'ai-wrong-tool',
-    aiNote: 'Evaluated GPT-4V for balloon detection — 70% accuracy. Replaced with a deterministic geometry parser: 100% in production. AI was the wrong tool; knowing that is part of the skill.',
+    slug: 'operations', sector: 'Oil & gas', status: 'Pilot',
+    title: 'A consulting firm’s operating system',
+    summary: 'I’m piloting a branded workspace for an oil and gas consulting firm.',
+    problem: 'How do you give a consulting team a common place to run the business while keeping the way they already work recognizable?',
+    progress: 'The branded workspace is in pilot. Staff scheduling is still a concept. Before building a calendar, I want to understand what happens when availability changes and who needs to know.',
   },
   {
-    id: 'autodatapack',
-    name: 'AutoDataPack',
-    tagline: 'AS9102 data packages in 10 minutes — used to take hours',
-    description:
-      'Eliminates the manual grind of AS9102 First Article Inspection data package assembly. AutoDataPack automatically populates the required AS9102 forms, pulls in inspection results, and compiles a complete, submission-ready data package — all in under 10 minutes. A process that previously took a quality engineer several hours of copying, formatting, and checking is now a single button press. Distributed as a standalone Windows .exe so it runs on any shop floor machine with no setup.',
-    loc: '35K LOC',
-    tags: ['TypeScript', 'Electron', 'AS9102', 'PDF Generation'],
+    slug: 'manufacturing', sector: 'Manufacturing', status: 'In development',
+    title: 'Shop-floor coordination',
+    summary: 'I’m connecting department due dates, task views and a 3D machine portal.',
+    problem: 'A final due date tells you when a job has to leave the shop. What does that mean for the department working on it today?',
+    progress: 'My manufacturing execution work starts with the final deadline and schedules department due dates backward from there. Task views and a 3D machine portal give people different ways to find the work that matters to them.',
   },
   {
-    id: 'quality-release',
-    name: 'Quality Release Queue',
-    tagline: 'ERP dashboard — whiteboard to production in one day',
-    description:
-      'Real-time production release dashboard integrated with the shop ERP. Built in a single day from whiteboard sketch to live production URL — giving the quality team instant visibility into part status across the floor.',
-    loc: '9K LOC',
-    tags: ['TypeScript', 'React', 'ERP Integration', 'Real-time'],
-    highlight: 'one-day',
+    slug: 'life-os', sector: 'Applied AI', status: 'Personal build',
+    title: 'Life OS',
+    summary: 'A personal command center where AI agents work through a queue and I review the results.',
+    problem: 'Delegating a task is easy. Keeping track of what came back, what needs review and what I can actually use is the part I wanted to solve.',
+    progress: 'I’m building a task queue for my own work. Agents pick up assignments and produce output. I review that output and decide what to do next. My test is whether the review takes less effort than doing the work myself.',
   },
   {
-    id: 'pledgepact',
-    name: 'PledgePact',
-    tagline: 'AI-powered social commitment platform',
-    description:
-      'Social app where users make public commitments and hold each other accountable using AI-assisted tracking and nudges. Built with real-time socket connections for live accountability feeds.',
-    loc: '6K LOC',
-    tags: ['Node.js', 'Express', 'Socket.io', 'Supabase', 'OpenAI'],
-    aiNote: 'Uses OpenAI to generate personalized accountability nudges and surface commitment patterns — a case where unstructured language generation is the right fit.',
-  },
-  {
-    id: 'xyz-shopify',
-    name: 'XYZ Shopify Store',
-    tagline: 'Digital product e-commerce with 3D model pipeline',
-    description:
-      'Backend for a digital-product Shopify store. Handles webhook-triggered automated delivery of downloadable 3D print files, with a FastAPI service that processes and validates models using trimesh before fulfillment.',
-    loc: '2.7K LOC',
-    tags: ['Python', 'FastAPI', 'Shopify', 'trimesh', '3D Models'],
+    slug: 'quality-systems', sector: 'Aerospace', status: 'Professional work',
+    title: 'Quality systems',
+    summary: 'I’ve built tools for quality records, inspection paperwork and release decisions.',
+    problem: 'When a part is waiting for release, the person making the call needs the right records in front of them. Tracking down paperwork can become a job in itself.',
+    progress: 'I’ve worked on tools that assemble first article inspection packages and organize quality holds. My priority is making the evidence easy to check while keeping the release decision with the responsible person.',
   },
 ]
 
-export const sideHustles: SideHustle[] = [
+export const logs = [
   {
-    id: '3d-printing',
-    name: 'XYZ — 3D Printed Products',
-    tagline: 'Made-to-order household objects, designed in-house',
-    description:
-      'Designing and printing household products on a Bambu X1C — candle holders, dispensers, planters, stands. Every object goes from CAD to finished product in-house. Available at levallc.com/store.',
-    tags: ['Bambu X1C', 'FDM', 'CAD', 'Product Design'],
-    status: 'active',
+    slug: 'drawing-parser', category: 'Engineering', title: 'When AI was the wrong tool',
+    paragraphs: [
+      'I tried using a vision model to read numbered callouts on engineering drawings. The appeal was obvious. Give it the page and ask for the numbers.',
+      'It missed callouts. In an inspection workflow, a convincing answer with one missing item still means someone has to check the whole drawing again.',
+      'I switched to a parser that uses the geometry of the drawing. That experience changed my first question on an automation project. Are there rules here that I can test directly?',
+    ],
   },
   {
-    id: '3d-files',
-    name: 'Digital 3D Model Files',
-    tagline: '35+ downloadable files with automated delivery',
-    description:
-      'Selling downloadable 3D print files through a custom storefront with automated delivery — no manual fulfillment, files land in the buyer\'s inbox the moment payment clears.',
-    tags: ['Shopify', 'Digital Products', 'FastAPI', 'Automation'],
-    status: 'active',
+    slug: 'ownership', category: 'Stewardship', title: 'Who holds the keys to your software?',
+    paragraphs: [
+      'Imagine your developer is unreachable on the day you need to add a teammate. Can you sign in? Can you see where the application runs? Could someone else make a change?',
+      'That’s why I want the business to own the code and the accounts from the start. A practical handoff includes knowing where the code lives, who controls access and how to get support.',
+      'I want to stay involved because I know the system and can help it evolve. The owner should always have a choice.',
+    ],
   },
   {
-    id: 'lidar',
-    name: 'UAV / LiDAR Mapping',
-    tagline: 'Handheld scanning, photogrammetry, terrain modeling',
-    description:
-      'Handheld LiDAR scanning and drone photogrammetry missions. Processing point clouds and aerial imagery into terrain models and deliverables using Pix4D and Drone2Map.',
-    tags: ['LiDAR', 'Photogrammetry', 'Pix4D', 'Drone2Map', 'GIS'],
-    status: 'active',
-  },
-  {
-    id: 'golf-irons',
-    name: 'Golf Irons Manufacturing',
-    tagline: 'Custom irons project with a manufacturing partner',
-    description:
-      'Applying aerospace manufacturing knowledge to a custom golf iron project — from material selection and tolerances to production process design.',
-    tags: ['Manufacturing', 'CNC', 'Product Development'],
-    status: 'in-progress',
-  },
-  {
-    id: 'hydroponics',
-    name: 'Hydroponic Garden',
-    tagline: 'Indoor growing system build',
-    description:
-      'Designing and building an indoor hydroponic system. Because if you can control a CNC machine, you can control nutrient flow.',
-    tags: ['Hardware', 'Automation', 'IoT'],
-    status: 'in-progress',
-  },
-]
-
-export const careerStories: CareerStory[] = [
-  {
-    id: 'one-day',
-    title: 'Plan to live in one day',
-    hook: 'Whiteboard sketch to production URL before the shift ended.',
-    body: 'The quality team needed a way to see real-time part release status from the ERP without pulling up spreadsheets or asking the floor. I whiteboarded the concept in the morning, built the ERP integration and React dashboard through the day, and pushed it to a live production URL before end of shift. Quality Release Queue has been in daily use since.',
-    tags: ['Quality Release Queue', 'ERP', 'React', 'Speed'],
-  },
-  {
-    id: 'ai-wrong-tool',
-    title: 'AI is the wrong tool here',
-    hook: 'GPT-4V got 70% accuracy on drawing balloons. I built a deterministic engine that gets 100%.',
-    body: 'For InspectAI\'s auto-balloon feature, I benchmarked GPT-4V on the task of identifying and numbering inspection callouts on engineering drawings. It topped out around 70% — not good enough for an AS9100 shop where every callout has to be documented. I scrapped the AI approach and built a deterministic parser that reads the drawing geometry directly. It\'s been 100% accurate in production. Sometimes the right answer is less magic, not more.',
-    tags: ['InspectAI', 'AI/ML', 'Engineering', 'Decision-making'],
-  },
-  {
-    id: 'zero-audit',
-    title: '0-finding audit',
-    hook: 'First zero-finding internal audit in company history.',
-    body: 'After building and rolling out the full QMS, we ran our next internal audit cycle with the system fully in place. Zero findings — the first time in Final Frontier Manufacturing\'s history. Not because we hid problems, but because the system actually worked: corrective actions were closed on time, documents were controlled, records were current. The audit confirmed the software was doing its job.',
-    tags: ['QMS', 'AS9100D', 'Quality', 'Impact'],
+    slug: 'wholesale', category: 'Leva LLC', title: 'What happens when an order can’t go through?',
+    paragraphs: [
+      'I built a wholesale quote page for a dispenser I make. A retailer can choose a quantity, see the subtotal and send an order request.',
+      'The interesting question was what to show if there’s nowhere for the request to go. A confirmation screen would leave a buyer waiting for an answer I’d never know to send.',
+      'I added an email handoff with a copyable summary. The page tells the buyer they still need to send the message. That distinction matters to both of us.',
+    ],
   },
 ]

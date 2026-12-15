@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import './ChatWidget.css'
+import { profile } from '../data/profile'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -8,13 +9,13 @@ interface Message {
 
 const WELCOME: Message = {
   role: 'assistant',
-  content: "hey 👋 I'm Avelino — I build software, do 3D scanning & LiDAR mapping, run a 3D printing line, and prototype AI tools through Leva LLC. basically if it should exist and doesn't, I'll build it. what's up? 🛠️",
+  content: "I’m Avelino’s AI assistant. Ask me about his work in manufacturing, software and AI. Please leave out confidential information.",
 }
 
 const SUGGESTIONS = [
-  'Are you available for hire?',
+  'How can I contact Avelino?',
   'What services does Leva offer?',
-  'Tell me about your projects',
+  'What has Avelino built?',
   'I want to collaborate on something',
 ]
 
@@ -178,7 +179,7 @@ function drawOrb(
   }
 }
 
-export default function ChatWidget() {
+export default function ChatWidget({ docked = false }: { docked?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([WELCOME])
   const [input, setInput] = useState('')
@@ -210,7 +211,7 @@ export default function ChatWidget() {
     const y = window.innerHeight * 0.55
     posRef.current = { x, y }
     waypointRef.current = pickWaypoint()
-    if (orbRef.current) {
+    if (!docked && orbRef.current) {
       orbRef.current.style.left = `${x - ORB_R}px`
       orbRef.current.style.top  = `${y - ORB_R}px`
     }
@@ -228,11 +229,11 @@ export default function ChatWidget() {
         drawOrb(ctx, lxRef.current, lyRef.current, 0, 0, 0)
       }
     }
-  }, [])
+  }, [docked])
 
   // Sentient movement + specular + saccade + canvas render
   useEffect(() => {
-    if (isOpen) {
+    if (docked || isOpen) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
       return
     }
@@ -335,7 +336,7 @@ export default function ChatWidget() {
 
     rafRef.current = requestAnimationFrame(tick)
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
-  }, [isOpen])
+  }, [isOpen, docked])
 
   useEffect(() => { if (isOpen) inputRef.current?.focus() }, [isOpen])
   useEffect(() => {
@@ -343,7 +344,7 @@ export default function ChatWidget() {
   }, [messages, streamingText])
 
   const handleOrbClick = () => {
-    if (!isOpen) {
+    if (!docked && !isOpen) {
       const tx = window.innerWidth  - 40 - ORB_R
       const ty = window.innerHeight - 40 - ORB_R
       posRef.current = { x: tx + ORB_R, y: ty + ORB_R }
@@ -375,7 +376,7 @@ export default function ChatWidget() {
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let accumulated = ''
-      while (true) {
+      for (;;) {
         const { done, value } = await reader.read()
         if (done) break
         const chunk = decoder.decode(value, { stream: true })
@@ -396,7 +397,7 @@ export default function ChatWidget() {
     } catch {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "Sorry, I'm having trouble connecting. Email me directly — levallcworks@gmail.com.",
+        content: `Sorry, I'm having trouble connecting. Contact Avelino — ${profile.email}.`,
       }])
     } finally {
       setStreamingText('')
@@ -415,10 +416,12 @@ export default function ChatWidget() {
       {/* ── Floating orb ── */}
       <button
         ref={orbRef}
-        className={`chat-orb${isOpen ? ' chat-orb--parked' : ''}`}
+        className={`chat-orb${docked ? ' chat-orb--docked' : ''}${isOpen ? ' chat-orb--parked' : ''}`}
         onClick={handleOrbClick}
-        aria-label={isOpen ? 'Close AI chat' : 'Chat with AI Avelino'}
-        style={{ left: 0, top: 0 }}
+        aria-label={isOpen ? 'Close AI chat' : 'Chat with Portfolio AI'}
+        style={docked ? undefined : { left: 0, top: 0 }}
+        aria-expanded={isOpen}
+        title="Ask the portfolio AI"
       >
         <canvas ref={canvasRef} className="orb-canvas" aria-hidden="true" />
       </button>
@@ -431,14 +434,14 @@ export default function ChatWidget() {
               <span className="chat-panel__avatar-eye" />
             </div>
             <div className="chat-panel__title">
-              <div className="chat-panel__name">AI Avelino</div>
+              <div className="chat-panel__name">Portfolio AI</div>
               <div className="chat-panel__status">
                 <span className="chat-panel__dot" />
-                {loading ? 'thinking…' : 'online'}
+                {loading ? 'thinking…' : 'AI assistant'}
               </div>
             </div>
-            <a className="chat-panel__email" href="mailto:levallcworks@gmail.com">
-              <MailIcon /> Email me
+            <a className="chat-panel__email" href={'mailto:'+profile.email}>
+              <MailIcon /> Email Avelino
             </a>
             <button className="chat-panel__close" onClick={() => setIsOpen(false)} aria-label="Close">
               <XIcon />

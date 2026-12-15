@@ -1,44 +1,18 @@
-import './Hero.css'
+import { profile } from '../data/profile'
+import { Arrow } from './Nav'
 
 export default function Hero() {
-  return (
-    <section className="hero section">
-      <div className="container">
-        <div className="hero__eyebrow">
-          <span className="tag">Manufacturing × AI × Software</span>
-        </div>
-
-        <h1 className="hero__headline">
-          I connect the physical<br />
-          world to digital systems.
-        </h1>
-
-        <p className="hero__sub">
-          Manufacturing software is written by people who've never touched a part.
-          I've spent ten years on the floor — quality systems, supplier audits,
-          aerospace certifications — and I know exactly where the gaps are.
-          Now I build to fill them.
-        </p>
-
-        <div className="hero__actions">
-          <a href="#work" className="btn btn-primary">See the work</a>
-          <a href="#contact" className="btn btn-ghost">Get in touch</a>
-        </div>
-
-        <div className="hero__affiliation">
-          <span className="hero__affiliation-label">Quality Manager ·</span>
-          <a
-            href="https://ffmfg.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hero__affiliation-link"
-          >
-            Final Frontier Manufacturing
-          </a>
-          <span className="hero__affiliation-label"> · Founder ·</span>
-          <span className="hero__affiliation-link">Leva LLC</span>
-        </div>
-      </div>
-    </section>
-  )
+  return <section className="hero wrap">
+    <div>
+      <p className="label">Custom software &amp; applied AI</p>
+      <h1>What would<br />you do with<br />your <em>time back?</em></h1>
+      <p className="intro">I spent a decade in manufacturing. Now I build custom systems for small and mid-sized businesses. You own the code and accounts. My team stays on to support you.</p>
+      <a className="action" href="#contact">Tell me what's eating your time <Arrow diagonal /></a>
+    </div>
+    <figure>
+      <img src="/avatar_jpg.jpeg" width="1406" height="1874" alt="Avelino Martinez" />
+      <figcaption><strong>Avelino Martinez</strong><span>{profile.title} · Co-founder, {profile.company}</span></figcaption>
+      <div className="satellites" aria-hidden="true"><i /><i /><i /></div>
+    </figure>
+  </section>
 }

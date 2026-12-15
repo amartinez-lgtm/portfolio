@@ -40,7 +40,7 @@ const D = Math.PI / 180
 const pr = (s: number) => { const x = Math.sin(s) * 43758.5453; return x - Math.floor(x) }
 
 interface StarDef { x: number; y: number; r: number; o: number; twinkle: boolean; delay: number; dur: number }
-const STARS: StarDef[] = Array.from({ length: 90 }, (_, i) => {
+const STARS: StarDef[] = Array.from({ length: 165 }, (_, i) => {
   const r = pr(i * 7.3 + 3) * 1.1 + 0.3
   return {
     x:       pr(i * 7.3 + 1) * 1440,
@@ -65,13 +65,13 @@ interface OrbitDef {
 
 const ORBITS: OrbitDef[] = [
   // Grand outer ring — 2 dots, opposite sides
-  { cx: 720, cy: 450, rx: 680, ry: 300, tilt: -15 * D, period: 42, phase: 0,              r: 5,   color: 'amber' },
-  { cx: 720, cy: 450, rx: 680, ry: 300, tilt: -15 * D, period: 45, phase: Math.PI,        r: 3.5, color: 'gold'  },
+  { cx: 720, cy: 450, rx: 680, ry: 300, tilt: -15 * D, period: 42, phase: 0,              r: 5,   color: 'cyan' },
+  { cx: 720, cy: 450, rx: 680, ry: 300, tilt: -15 * D, period: 45, phase: Math.PI,        r: 3.5, color: 'violet'  },
   // Mid ring — 2 dots, offset
   { cx: 720, cy: 450, rx: 500, ry: 210, tilt: 11 * D,  period: 31, phase: 0,              r: 4,   color: 'blue'  },
-  { cx: 720, cy: 450, rx: 500, ry: 210, tilt: 11 * D,  period: 34, phase: Math.PI * 0.65, r: 3,   color: 'amber' },
+  { cx: 720, cy: 450, rx: 500, ry: 210, tilt: 11 * D,  period: 34, phase: Math.PI * 0.65, r: 3,   color: 'cyan' },
   // Inner ring
-  { cx: 720, cy: 450, rx: 335, ry: 148, tilt: 26 * D,  period: 24, phase: 0,              r: 4,   color: 'gold'  },
+  { cx: 720, cy: 450, rx: 335, ry: 148, tilt: 26 * D,  period: 24, phase: 0,              r: 4,   color: 'violet'  },
   // Between mid and outer
   { cx: 720, cy: 450, rx: 590, ry: 255, tilt: -3 * D,  period: 37, phase: 2.4,            r: 3.5, color: 'blue'  },
 ]
@@ -102,7 +102,7 @@ export default function AuroraBackground({
 
   useEffect(() => {
     const svg = svgRef.current
-    if (!svg) return
+    if (!svg || prefersReduced) return
 
     // Per-dot mutable animation state — no React re-renders
     const state = ORBITS.map(def => ({
@@ -275,7 +275,7 @@ export default function AuroraBackground({
         </g>
 
         {/* ── Animated dots — positioned by JS RAF loop ── */}
-        {!prefersReduced && ORBITS.map((def, i) => {
+        {ORBITS.map((def, i) => {
           const init = orbitPoint(def, def.phase)
           return (
             <circle

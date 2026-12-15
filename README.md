@@ -12,7 +12,7 @@ Personal portfolio and 3D print store for Avelino Martinez. Built with React + V
 ## Stack
 
 - **Framework:** React 18 + TypeScript
-- **Build tool:** Vite 5 (multi-page: main + store + token)
+- **Build tool:** Vite 5 (multi-page portfolio, store, gallery, wholesale and token)
 - **Styling:** Plain CSS with CSS custom properties (no Tailwind, no CSS-in-JS)
 - **3D viewer:** Three.js + ThreeMFLoader (lazy-loaded, loads `.3mf` files)
 - **Deployment:** Cloudflare Pages (auto-deploys on push to `main`)
@@ -21,7 +21,7 @@ Personal portfolio and 3D print store for Avelino Martinez. Built with React + V
 ## Local Development
 
 ```bash
-npm install
+npm ci
 npm run dev       # http://localhost:5173
 npm run build     # output → dist/
 npm run preview   # preview the production build locally
@@ -29,55 +29,26 @@ npm test          # pricing + validation unit tests (Node's built-in runner)
 npm run test:e2e  # full stack: real Pages runtime + browser (needs `npm run build` first)
 ```
 
-## Project Structure
+## Portfolio
 
-```
-src/
-├── main.tsx                  # Portfolio entry point
-├── App.tsx                   # Root component — assembles all sections
-├── index.css                 # Global design tokens (CSS vars, dark mode)
-├── data/
-│   ├── projects.ts           # All portfolio content: projects, ventures, stories
-│   ├── store.ts              # XYZ store product data
-│   └── wholesale.ts          # Wholesale pricing config + shared validation
-├── components/               # Portfolio components (each has co-located .css)
-│   ├── Nav.tsx               # Fixed nav, scroll blur, mobile hamburger
-│   ├── Hero.tsx              # Full-height hero
-│   ├── About.tsx             # Bio + sticky skills panel + AI framework callout
-│   ├── Work.tsx              # Accordion project list
-│   ├── SideHustles.tsx       # Ventures grouped by status
-│   ├── CareerStories.tsx     # Numbered narrative stories
-│   ├── Contact.tsx           # Mailto form + link cards
-│   ├── Footer.tsx            # Footer with ◈ Token link
-│   └── AuroraBackground.tsx  # Fixed starfield with orbital dots + gravity
-├── store/                    # XYZ store (standalone page)
-│   ├── main.tsx              # Store entry point
-│   ├── StorePage.tsx         # Product grid, drawer, 3D viewer integration
-│   ├── StorePage.css
-│   └── Model3DViewer.tsx     # Three.js .3mf viewer (mini card + full drawer)
-├── wholesale/                # Wholesale quote pages (standalone page)
-│   ├── main.tsx
-│   ├── WholesalePage.tsx     # Quote, live subtotal, order-request form
-│   └── WholesalePage.css
-└── token/                    # NFC token page (standalone page)
-    ├── main.tsx
-    ├── TokenPage.tsx         # Hex grid, coin, achievement card, nav cards
-    └── TokenPage.css
+Use Node 24 for the test runner. The personal site uses the main entry point
+and the Pages fallback for `/work`, `/about`, `/build-log`, `/leva` and detail pages.
+Store, token, wholesale and gallery each have their own entry point.
 
-public/
-├── products/                 # All store product assets (.3mf models + photos)
-├── avatar_jpg.jpeg           # Profile photo
-├── XYZ.png                   # Store brand asset
-├── _redirects                # Cloudflare routing rules
-└── _headers                  # Security + cache headers
-```
+- Edit `src/data/profile.ts` for the company name, current title and contact links.
+- Edit `src/data/projects.ts` for public case studies and build notes.
+- See `src/App.tsx` for page composition and `src/portfolio.css` for portfolio styles.
+- The token page has a separate AI assistant, configured with `ANTHROPIC_API_KEY`.
 
-## Content
+### Contact form
 
-**Portfolio content** lives in `src/data/projects.ts` — no CMS. Edit and push to update.
-- `Project[]` — 6 professional projects with descriptions, LOC, tags, AI notes
-- `SideHustle[]` — Leva LLC ventures (active/in-progress)
-- `CareerStory[]` — 3 narrative career stories
+Set the Resend secret `RESEND_API_KEY` and verified sender `RESEND_FROM` in Pages.
+The destination defaults to the public profile address. Set `CONTACT_NOTIFY_EMAIL`
+to override it. The form preserves the inquiry and offers an email draft when
+delivery is unconfirmed, including on the Vite server without Pages Functions.
+Keep secret values out of Git. Browser tests mock both provider outcomes.
+
+## Store and token
 
 **Store content** lives in `src/data/store.ts`.
 - `StoreProduct[]` — 6 physical products, each with 3D model config
@@ -110,18 +81,9 @@ Build settings:
 - `/store` → `store/index.html`
 - SPA catch-all: `/* /index.html 200`
 
-## TODO / Next Session
-
-- [ ] AI chat widget — Claude-powered, Cloudflare Worker backend, floating UI on portfolio (needs Anthropic API key in Cloudflare env vars)
-- [ ] Product photos — upload from phone to `public/products/`, wire into store data
-- [ ] STL download files — set `stlStatus: 'available'` + `downloadUrl` per product when files are ready
-- [ ] Gmail auto-reply filter for product order inquiries
-
----
-
 ## Wholesale quote pages
 
-Shareable, no-index pages for retail buyers: `/wholesale/<slug>` (live:
+The catalog at `/wholesale/` links to shareable, no-index pages for retail buyers: `/wholesale/<slug>` (live:
 `/wholesale/soap-dispenser`). Pricing, minimums, quick quantities, and terms all
 live in **one place** — `src/data/wholesale.ts`. Change the price or minimum
 there and both the page and the server pick it up.
