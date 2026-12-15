@@ -15,43 +15,6 @@ html, body {
   background: #f7f5f2;
 }
 
-/* ── HEADER ─────────────────────────────────────────── */
-
-.wh-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  border-bottom: 1px solid rgba(0,0,0,0.07);
-  position: sticky;
-  top: 0;
-  background: rgba(247, 245, 242, 0.9);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  z-index: 10;
-}
-
-.wh-back {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #71717a;
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: color 0.15s;
-}
-.wh-back:hover { color: #111; text-decoration: none; }
-.wh-back svg { width: 8px; height: 14px; flex-shrink: 0; }
-
-.wh-logo {
-  height: 38px;
-  width: 38px;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-
 /* ── HERO ───────────────────────────────────────────── */
 
 .wh-hero {
@@ -581,7 +544,6 @@ html, body {
 
 @media print {
   .wh-no-print,
-  .wh-header,
   .wh-form-card,
   .wh-footer { display: none !important; }
 

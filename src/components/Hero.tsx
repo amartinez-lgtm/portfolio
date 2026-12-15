@@ -11,7 +11,7 @@ export default function Hero() {
     </div>
     <figure>
       <img src="/avatar_jpg.jpeg" width="1406" height="1874" alt="Avelino Martinez" />
-      <figcaption><strong>Avelino Martinez</strong><span>{profile.title} · Co-founder, {profile.company}</span></figcaption>
+      <figcaption><strong>Avelino Martinez</strong><span>Co-founder, {profile.company}</span></figcaption>
       <div className="satellites" aria-hidden="true"><i /><i /><i /></div>
     </figure>
   </section>

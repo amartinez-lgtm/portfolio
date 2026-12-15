@@ -1,3 +1,4 @@
+import ShopHeader from '../store/ShopHeader'
 import {
   useState, useRef, useEffect, useMemo, useCallback,
   lazy, Suspense, Component, type ReactNode, type FormEvent,
@@ -60,7 +61,7 @@ function publicUrl(offer: WholesaleOffer): string {
 export default function WholesalePage() {
   const offer = useMemo(() => getOffer(slugFromPath()), [])
   if (!slugFromPath()) return <div className="wh">
-    <Header />
+    <ShopHeader current="wholesale" />
     <main className="wh-main wh-main--empty">
       <h1 className="wh-notfound__title">Wholesale catalog</h1>
       <p className="wh-notfound__body">Choose a product to view quantities and request an order.</p>
@@ -76,7 +77,7 @@ export default function WholesalePage() {
 function NotFound() {
   return (
     <div className="wh">
-      <Header />
+      <ShopHeader current="wholesale" />
       <main className="wh-main wh-main--empty">
         <h1 className="wh-notfound__title">No wholesale sheet here</h1>
         <p className="wh-notfound__body">
@@ -87,20 +88,6 @@ function NotFound() {
       </main>
       <Footer />
     </div>
-  )
-}
-
-function Header() {
-  return (
-    <header className="wh-header">
-      <a href="/store" className="wh-back">
-        <svg viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polyline points="7 1 1 7 7 13" />
-        </svg>
-        Store
-      </a>
-      <img src="/Photoroom_20250521_195827.jpeg" alt="XYZ" className="wh-logo" />
-    </header>
   )
 }
 
@@ -328,7 +315,7 @@ function Quote({ offer }: { offer: WholesaleOffer }) {
 
   return (
     <div className="wh">
-      <Header />
+      <ShopHeader current="wholesale" />
 
       <section className="wh-hero">
         <div className="wh-hero__inner">

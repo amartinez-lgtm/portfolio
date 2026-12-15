@@ -25,46 +25,6 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── HEADER ─────────────────────────────────────────── */
-
-.gl-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--gl-line);
-  position: sticky;
-  top: 0;
-  background: rgba(11, 11, 13, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  z-index: 10;
-}
-
-.gl-back {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--gl-muted);
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: color 0.15s;
-}
-
-.gl-back:hover { color: var(--gl-text); text-decoration: none; }
-
-.gl-back svg { width: 8px; height: 14px; flex-shrink: 0; }
-
-.gl-header__link {
-  color: var(--gl-muted);
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: color 0.15s;
-}
-.gl-header__link:hover { color: var(--gl-text); text-decoration: none; }
-
 /* ── HERO ───────────────────────────────────────────── */
 
 .gl-hero {

@@ -77,7 +77,7 @@ export default function App() {
     <Nav />
     <main><Page />{path === '/' ? <Contact /> : <div className="wrap end"><a className="action" href="/#contact">Tell me what's eating your time <Arrow diagonal /></a></div>}</main>
     <footer className="wrap bar"><Brand /><div>
-      <a href="/leva">Leva LLC</a><a href="/store/">Store</a><a href="/wholesale/">Wholesale</a><a href="/gallery/">Gallery</a>
+      <a href="/leva">Leva LLC</a><a href="/store/">Store</a><a href="/busts/">Custom Busts</a><a href="/wholesale/">Wholesale</a><a href="/gallery/">Gallery</a>
       <a href={profile.linkedin}>LinkedIn</a><a href={profile.github}>GitHub</a>
     </div></footer>
     <ChatWidget docked />

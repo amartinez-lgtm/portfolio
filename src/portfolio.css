@@ -26,11 +26,25 @@ header { border-bottom:1px solid var(--line) }
 .bar { min-height:90px }
 .brand { gap:12px; font-size:21px; font-weight:750; letter-spacing:-1px; white-space:nowrap }
 .brand svg { color:var(--accent) }
-nav,footer div { gap:clamp(22px,3.3vw,58px); font-weight:570; font-size:16px }
+nav,footer div { gap:clamp(15px,2.1vw,34px); font-weight:570; font-size:16px }
 nav a:hover,nav [aria-current],footer div a:hover,.textlink:hover,.entry:hover { color:var(--accent) }
 .header-contact { border:1px solid #70cdff80; color:#abebff; background:#0a244888; gap:18px; padding:11px 19px; border-radius:30px }
 .header-contact svg { width:18px }
 .menu { display:none }
+.shop-links { display:flex; align-items:center; gap:inherit; border-left:1px solid var(--line); padding-left:clamp(15px,2.1vw,34px); color:#b3ddfa }
+@media(max-width:1120px) {
+  .bar nav { font-size:14px; gap:15px }
+  .header-contact { gap:8px; padding:9px 13px }
+  .shop-links { padding-left:15px }
+}
+@media(max-width:990px) {
+  .bar .menu { display:block; font-weight:600; padding:10px 0 }
+  header .bar { flex-wrap:wrap; min-height:72px; gap:0 }
+  .bar nav { width:100%; display:none; padding:0 0 16px; font-size:16px }
+  .bar nav.open { display:grid; gap:0 }
+  nav a,.header-contact { padding:12px 0; border:none; border-top:1px solid var(--line); border-radius:0; background:none }
+  .shop-links { display:contents }
+}
 .hero,.split { display:grid; grid-template-columns: 1.22fr 1fr; gap:6%; align-items:center }
 .hero { padding:clamp(66px,6vw,100px) 0 clamp(74px,6.5vw,114px); grid-template-columns:55% 39% }
 .label,small { font:600 12px/1.5 'Courier New',monospace; letter-spacing:.1em; text-transform:uppercase }
@@ -100,14 +114,9 @@ footer div { flex-wrap:wrap; font-size:14px; gap:22px }
   figcaption { padding:12px; font-size:14px }
 }
 @media(max-width:800px) {
-  .menu { display:block; font-weight:600; padding:10px 0 }
   .bar { flex-wrap:wrap; min-height:72px; gap:0 }
   .brand { font-size:19px; gap:9px }
   .brand svg { width:44px }
-  nav { width:100%; display:none; padding:0 0 22px }
-  nav.open { display:grid; gap:0 }
-  nav a { padding:16px 0; border-top:1px solid var(--line) }
-  .header-contact { border:none; border-top:1px solid var(--line); padding:16px 0 }
   .hero,.split { grid-template-columns:1fr; gap:42px }
   .hero { padding:52px 0 64px; gap:64px }
   .hero h1 { font-size:min(12.1vw,86px) }

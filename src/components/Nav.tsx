@@ -26,6 +26,11 @@ export default function Nav() {
           const href = '/' + label.toLowerCase().replace(' ', '-')
           return <a key={label} aria-current={location.pathname.startsWith(href) ? 'page' : undefined} href={href}>{label}</a>
         })}
+        <div className="shop-links">
+          <a href="/store/">Store</a>
+          <a href="/busts/">Custom Busts</a>
+          <a href="/gallery/">Gallery</a>
+        </div>
         <a className="header-contact" href="/#contact">Get in touch <Arrow diagonal /></a>
       </nav>
     </div>

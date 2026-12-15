@@ -1,0 +1,25 @@
+body { background:#0b0b0d; color:#f5f1e9 }
+.busts main {
+  width:min(1152px,90%); margin:auto; padding:clamp(36px,6vw,88px) 0;
+  display:grid; grid-template-columns:1.2fr 1fr; gap:6%; align-items:start;
+}
+.busts figure { position:sticky; top:100px; border:1px solid #ffffff26; border-radius:18px; overflow:hidden }
+.busts figcaption { display:flex; justify-content:space-between; padding:18px; font-size:14px; gap:12px }
+.busts main a { color:#f6d6ae; text-decoration:underline; text-underline-offset:4px }
+.busts h1 { font:normal clamp(48px,5.3vw,80px)/1 Georgia,serif; letter-spacing:-.05em; margin:16px 0 24px }
+.busts p { color:#bbb7b3; line-height:1.6 }
+.busts .bust-label { color:#e7c59c; font:12px var(--font-mono); letter-spacing:.15em; text-transform:uppercase }
+.busts label { display:block; font-weight:550; margin-top:22px }
+.busts select,.busts textarea {
+  width:100%; display:block; background:#19191c; border:1px solid #ffffff38; border-radius:9px;
+  color:inherit; padding:14px; font:400 16px/1.45 var(--font-sans); margin:9px 0; resize:vertical;
+}
+.busts form p { font-size:14px }
+.busts button { background:#f5f1e9; color:#111; font:600 16px var(--font-sans); padding:16px; border:0; border-radius:28px; width:100%; margin-top:20px; cursor:pointer }
+.busts button:hover { background:#f6d6ae }
+.bust-draft { margin-top:24px; padding:20px; border:1px solid #f6d6ae66; border-radius:16px }
+@media(max-width:760px) {
+  .busts main { grid-template-columns:1fr; gap:30px }
+  .busts figure { position:static }
+  .busts figcaption { padding:14px; font-size:12px }
+}

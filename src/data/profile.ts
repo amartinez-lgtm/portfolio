@@ -1,5 +1,5 @@
 export const profile = {
-  company: 'Bespoke Systems',
+  company: 'Bespoke AI',
   title: 'Quality Manager',
   email: 'levallcworks@gmail.com',
   linkedin: 'https://www.linkedin.com/in/avelino-martinez-31584b195/',

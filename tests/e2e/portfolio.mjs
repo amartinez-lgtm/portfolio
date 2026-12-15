@@ -7,6 +7,26 @@ try {
   page.setDefaultTimeout(10000)
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    if (width === 390) await page.getByRole('button', {name:/Menu/}).click()
+    const nav = page.locator('header nav')
+    for (const name of ['Store', 'Gallery', 'Custom Busts']) {
+      assert.ok(await nav.getByRole('link', {name}).isVisible())
+    }
+    await nav.getByRole('link', {name:'Custom Busts'}).click()
+    await page.waitForURL('**/busts/')
+    await page.locator('.mv-canvas canvas').waitFor()
+    await page.locator('.mv-loading').waitFor({state:'hidden',timeout:30000})
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    assert.equal(await page.getByRole('navigation', {name:'Shop'}).getByRole('link').count(), 4)
+    await page.getByRole('combobox').selectOption({label:'3D scan'})
+    await page.getByLabel('Tell me about the piece').fill('Gift & display')
+    await page.getByRole('button', {name:/Prepare a quote/}).click()
+    const draft = new URL(await page.getByRole('link', {name:/Open email app/}).getAttribute('href'))
+    assert.equal(draft.protocol, 'mailto:')
+    assert.match(draft.searchParams.get('body'), /3D scan\nGift & display/)
+    await page.getByLabel('Tell me about the piece').fill('Changed')
+    assert.equal(await page.getByRole('status').count(), 0)
     for (const path of ['/', '/work', '/work/estimating', '/about', '/build-log', '/build-log/ownership', '/leva', '/wholesale/']) {
       await page.goto(path)
       const heading = await page.locator('h1').innerText()

@@ -1,3 +1,4 @@
+import ShopHeader from '../store/ShopHeader'
 import { useState, useRef, lazy, Suspense, Component, type ReactNode } from 'react'
 import { galleryPieces } from '../data/gallery'
 import type { GalleryPiece } from '../data/gallery'
@@ -182,15 +183,7 @@ export default function GalleryPage() {
 
   return (
     <div className="gl">
-      <header className="gl-header">
-        <a href="/store" className="gl-back">
-          <svg viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="7 1 1 7 7 13" />
-          </svg>
-          Store
-        </a>
-        <a href="/" className="gl-header__link">Portfolio →</a>
-      </header>
+      <ShopHeader current="gallery" />
 
       <section className="gl-hero">
         <div className="gl-hero__inner">
@@ -221,9 +214,8 @@ export default function GalleryPage() {
             Portrait busts from a scan or photos, custom figures, one-off sculptural work —
             commissions are open. Each piece is handled personally by Avelino Martinez.
           </p>
-          <button className="gl-btn gl-btn--primary" onClick={() => handleCommissionEmail()}>
-            Start a commission
-          </button>
+          <a className="gl-btn gl-btn--primary" href="/busts/">Commission a portrait bust</a>
+          <button className="gl-btn gl-btn--ghost" onClick={() => handleCommissionEmail()}>Other sculpture inquiries</button>
         </div>
       </main>
 

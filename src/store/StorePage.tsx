@@ -1,3 +1,4 @@
+import ShopHeader from '../store/ShopHeader'
 import { useState, useRef, lazy, Suspense, Component, type ReactNode } from 'react'
 import { storeProducts } from '../data/store'
 import type { StoreProduct } from '../data/store'
@@ -242,15 +243,7 @@ export default function StorePage() {
   return (
     <div className="sp">
 
-      <header className="sp-header">
-        <a href="/" className="sp-back">
-          <svg viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="7 1 1 7 7 13" />
-          </svg>
-          Portfolio
-        </a>
-        <img src="/Photoroom_20250521_195827.jpeg" alt="XYZ" className="sp-logo" />
-      </header>
+      <ShopHeader current="store" />
 
       <section className="sp-hero">
         <div className="sp-hero__inner">
