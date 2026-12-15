@@ -10,11 +10,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import './Model3DViewer.css'
 
 interface ModelPart { label: string; url: string }
-interface Props { parts: ModelPart[]; color?: string; mini?: boolean; rotationX?: number; rotationY?: number; rotationZ?: number }
+interface Props { parts: ModelPart[]; color?: string; mini?: boolean; paused?: boolean; rotationX?: number; rotationY?: number; rotationZ?: number }
 
 const HALF_PI = Math.PI / 2
 
-export default function Model3DViewer({ parts, color = '#404040', mini = false, rotationX = 0, rotationY = 0, rotationZ = 0 }: Props) {
+export default function Model3DViewer({ parts, color = '#404040', mini = false, paused = false, rotationX = 0, rotationY = 0, rotationZ = 0 }: Props) {
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
   const wrapRef = useRef<HTMLDivElement>(null)
   const mountRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
@@ -144,8 +146,13 @@ export default function Model3DViewer({ parts, color = '#404040', mini = false, 
         setLoading(false)
       })
 
+      // Stop background thumbnails competing with the open product or film.
+      let visible = true
+      const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+      observer.observe(wrap)
       const animate = () => {
         animId = requestAnimationFrame(animate)
+        if (!visible || pausedRef.current) return
         if (mini) {
           rotY += 0.004
           spinner.rotation.y = rotY
@@ -166,6 +173,7 @@ export default function Model3DViewer({ parts, color = '#404040', mini = false, 
       window.addEventListener('resize', handleResize)
 
       return () => {
+        observer.disconnect()
         if (animId !== undefined) cancelAnimationFrame(animId)
         window.removeEventListener('resize', handleResize)
         controls?.dispose()

@@ -129,3 +129,13 @@ receiver. `.dev.vars` is gitignored.
 appends each request as a row in a spreadsheet. Setup steps are in the file
 header. It needs no Google credential on the site's side — the script runs as
 you, and Cloudflare only holds the `/exec` URL and a shared secret.
+
+## Project videos
+
+Add a public, client-approved MP4 (H.264 with AAC for narration) and a matching
+JPEG poster under `public/reels/`, or use direct media URLs with CORS enabled.
+In `src/data/reels.ts`, add a title, video path and poster path in
+`productVideos` under the store product ID or in `projectVideos` under
+the case study slug. Only the corresponding detail view shows the film. Include the URL of
+an English WebVTT file in `captions` for voiceovers. Both landscape and vertical
+clips work. Keep private footage and account credentials out of the checkout.

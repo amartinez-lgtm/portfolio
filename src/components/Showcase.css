@@ -1,0 +1,28 @@
+.reel { text-align:center; color:white; background:radial-gradient(ellipse at 40% 30%,#243b6c,#0b1429 72%) }
+.prose .reel { margin-bottom:24px; border-radius:20px }
+.reel button,.reel-player button { color:inherit; background:none; font:inherit; border:0; padding:0; cursor:pointer }
+.reel .reel-watch { margin-bottom:16px; font-weight:600; text-decoration:underline; text-underline-offset:4px }
+.reel-stage { position:relative; width:100%; aspect-ratio:1.65; border-radius:20px }
+.reel-stage img { position:absolute; inset:10%; width:80%; height:80%; object-fit:contain }
+.reel-stage span:first-of-type,.reel-stage canvas { position:absolute; inset:0; width:100%; height:100% }
+.reel-play {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:clamp(44px,5vw,68px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center;
+  background:#081b35cc; color:white; border:1px solid #a2defd; padding-left:4px;
+  font-size:20px; box-shadow:0 0 32px #409aff66; pointer-events:none;
+}
+.reel-stage:is(:hover,:focus-visible) .reel-play { color:#071424; background:#9ee7ff }
+.reel-player button {
+  border:1px solid #8aafd766; border-radius:50%; font-size:23px; width:44px; height:44px;
+}
+.reel-player button:hover { color:#64d4ff; border-color:currentColor }
+.reel-player {
+  margin:auto; padding:0; width:min(1040px,94vw); background:#050a14; color:white;
+  border:1px solid #37465a; border-radius:16px; max-height:94dvh;
+}
+.reel-player::backdrop { background:#010612eb }
+.reel-player div { padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:16px }
+.reel-player video { display:block; width:100%; max-height:74dvh; background:black }
+.reel-player p { padding:24px }
+.reel-player a { text-decoration:underline }
+body:has(.reel-player[open]) { overflow:hidden }

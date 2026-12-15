@@ -9,14 +9,26 @@ try {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     if (width === 390) await page.getByRole('button', {name:/Menu/}).click()
+    assert.equal(await page.locator('.reel').count(), 0)
     const nav = page.locator('header nav')
     for (const name of ['Store', 'Gallery', 'Custom Busts']) {
       assert.ok(await nav.getByRole('link', {name}).isVisible())
     }
     await nav.getByRole('link', {name:'Custom Busts'}).click()
     await page.waitForURL('**/busts/')
-    await page.locator('.mv-canvas canvas').waitFor()
-    await page.locator('.mv-loading').waitFor({state:'hidden',timeout:30000})
+    const hall = page.locator('.hall')
+    await hall.getByText(/Drag to rotate/).waitFor({timeout:30000})
+    assert.equal(await hall.locator('.hall-caption strong').innerText(), 'Papá')
+    await hall.getByRole('button', { name:'Next portrait' }).click()
+    await hall.getByText(/Drag to rotate/).waitFor({timeout:30000})
+    assert.equal(await hall.locator('.hall-caption strong').innerText(), 'Nana')
+    for (const view of ['Detail', 'Portrait', 'Hall']) {
+      const control = hall.getByRole('button', { name:view, exact:true })
+      await control.click()
+      assert.equal(await control.getAttribute('aria-pressed'), 'true')
+    }
+    await hall.locator('canvas').press('ArrowLeft')
+    assert.equal(await hall.locator('.hall-caption strong').innerText(), 'Papá')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     assert.equal(await page.getByRole('navigation', {name:'Shop'}).getByRole('link').count(), 4)
     await page.getByRole('combobox').selectOption({label:'3D scan'})

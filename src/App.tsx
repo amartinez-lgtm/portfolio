@@ -1,3 +1,5 @@
+import Showcase from './components/Showcase'
+import { projectVideos } from './data/reels'
 import AuroraBackground from './components/AuroraBackground'
 import ChatWidget from './components/ChatWidget'
 import { useEffect } from 'react'
@@ -52,11 +54,12 @@ function Page() {
   if (path === '/build-log') return <Log full />
   if (path === '/leva') return <Studio full />
   const project = projects.find(p => path === '/work/'+p.slug)
+  const reel = project && projectVideos[project.slug]
   const post = logs.find(item => path === '/build-log/'+item.slug)
   return <article className="wrap section prose">
     {project ? <>
       <p className="label">{project.sector} / {project.status}</p><h1>{project.title}</h1>
-      <p>{project.summary}</p><h3>The problem</h3><p>{project.problem}</p>
+      <p>{project.summary}</p>{reel && <Showcase reel={reel} />}<h3>The problem</h3><p>{project.problem}</p>
       <h3>Where it stands</h3><p>{project.progress}</p>
       <a className="textlink" href="/work">All work <Arrow /></a>
     </> : post ? <>

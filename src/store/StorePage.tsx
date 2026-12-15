@@ -1,3 +1,5 @@
+import Showcase from '../components/Showcase'
+import { productVideos } from '../data/reels'
 import ShopHeader from '../store/ShopHeader'
 import { useState, useRef, lazy, Suspense, Component, type ReactNode } from 'react'
 import { storeProducts } from '../data/store'
@@ -35,7 +37,8 @@ function ProductDrawer({ product, onClose }: { product: StoreProduct; onClose: (
   // Prefer a real photo when one exists — it renders instantly and is what a
   // buyer wants first; the 3D model is one tap away.
   const hasPhotos = Boolean(product.image) || (product.images?.length ?? 0) > 0
-  const [view, setView] = useState<'3d' | 'photos'>(
+  const reel = productVideos[product.id]
+  const [view, setView] = useState<'3d' | 'photos' | 'video'>(
     hasPhotos ? 'photos' : product.model3d ? '3d' : 'photos',
   )
   const touchStartY = useRef(0)
@@ -64,27 +67,26 @@ function ProductDrawer({ product, onClose }: { product: StoreProduct; onClose: (
       >
         <div className="sp-drawer__handle" aria-hidden="true" />
 
-        {/* View toggle — only if product has a 3D model */}
-        {product.model3d && (
+        {(product.model3d || reel) && (
           <div className="sp-view-tabs">
-            <button
+            {product.model3d && <button
               className={`sp-view-tab${view === '3d' ? ' sp-view-tab--active' : ''}`}
               onClick={() => setView('3d')}
-            >
-              ◈ 3D Model
-            </button>
+            >◈ 3D Model</button>}
             <button
               className={`sp-view-tab${view === 'photos' ? ' sp-view-tab--active' : ''}`}
               onClick={() => setView('photos')}
-            >
-              Photos
-            </button>
+            >Photos</button>
+            {reel && <button
+              className={`sp-view-tab${view === 'video' ? ' sp-view-tab--active' : ''}`}
+              onClick={() => setView('video')}
+            >Video</button>}
           </div>
         )}
 
         {/* Gallery area */}
         <div className="sp-drawer__gallery">
-          {view === '3d' && product.model3d ? (
+          {view === 'video' && reel ? <Showcase reel={reel} /> : view === '3d' && product.model3d ? (
             <ViewerBoundary fallback={
               <div className="sp-drawer__no-img">
                 <span aria-hidden="true">◈</span>
@@ -164,7 +166,7 @@ function ProductDrawer({ product, onClose }: { product: StoreProduct; onClose: (
   )
 }
 
-function ProductCard({ product, onTap }: { product: StoreProduct; onTap: () => void }) {
+function ProductCard({ product, onTap, paused }: { product: StoreProduct; onTap: () => void; paused: boolean }) {
   const isComingSoon = product.status === 'coming-soon'
 
   return (
@@ -184,7 +186,7 @@ function ProductCard({ product, onTap }: { product: StoreProduct; onTap: () => v
               : <div className="sp-card__placeholder"><span className="sp-card__placeholder-icon" aria-hidden="true">◈</span></div>
           }>
             <Suspense fallback={<div className="sp-card__placeholder"><div className="mv-spinner" /></div>}>
-              <Model3DViewer mini parts={product.model3d.parts} color={product.model3d.color} rotationX={product.model3d.rotationX} rotationY={product.model3d.rotationY} rotationZ={product.model3d.rotationZ} />
+              <Model3DViewer mini paused={paused} parts={product.model3d.parts} color={product.model3d.color} rotationX={product.model3d.rotationX} rotationY={product.model3d.rotationY} rotationZ={product.model3d.rotationZ} />
             </Suspense>
           </ViewerBoundary>
         ) : product.image ? (
@@ -282,7 +284,7 @@ export default function StorePage() {
 
         <div className="sp-grid">
           {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} onTap={() => setSelected(product)} />
+            <ProductCard paused={!!selected} key={product.id} product={product} onTap={() => setSelected(product)} />
           ))}
         </div>
 
