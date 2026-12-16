@@ -3,8 +3,6 @@
 WHOLESALE_WEBHOOK_URL="http://localhost:4191/exec"
 WHOLESALE_WEBHOOK_SECRET="test-secret-123"
 
-# Optional Tripo previews. Also requires BUST_DB (D1) and the migration.
+# Set the key to enable previews. Set the switch to true to pause them.
 TRIPO_API_KEY=
-BUST_DAILY_LIMIT=
-BUST_PER_IP_LIMIT=
-BUST_IDENTITY=ip
+BUST_PREVIEWS_DISABLED=false

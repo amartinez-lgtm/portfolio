@@ -33,11 +33,6 @@ function Example() {
 
 export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
   const [enabled,setEnabled]=useState<boolean>()
-  const [verify,setVerify]=useState(false)
-  const [email,setEmail]=useState('')
-  const [code,setCode]=useState('')
-  const [challenge,setChallenge]=useState('')
-  const [sending,setSending]=useState(false)
   const [image,setImage]=useState<Blob>()
   const [source,setSource]=useState('')
   const [consent,setConsent]=useState(false)
@@ -48,7 +43,7 @@ export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
   const active=useRef<AbortController>()
   useEffect(()=>{
     const check=new AbortController()
-    fetch(endpoint,{signal:check.signal}).then(r=>r.json()).then(data=>{setVerify(!!data.verifyEmail); setEnabled(data.enabled===true)})
+    fetch(endpoint,{signal:check.signal}).then(r=>r.json()).then(data=>setEnabled(data.enabled===true))
       .catch(()=>{if(!check.signal.aborted) setEnabled(false)})
     return ()=>{check.abort();active.current?.abort()}
   },[])
@@ -66,18 +61,6 @@ export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
     setError('')
     setProgress(0)
   }
-  async function sendCode() {
-    setError('')
-    setSending(true)
-    try {
-      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})})
-      if(response.status===429) {setError('A code was already requested recently or the daily limit was reached.'); return}
-      if(!response.ok) throw Error()
-      setChallenge((await response.json()).challenge)
-      setCode('')
-    } catch { setError('Unable to send a code. Check your address or request a quote.') }
-    finally { setSending(false) }
-  }
   async function generate() {
     if(!image || !consent || busy || !enabled) return
     const controller=new AbortController()
@@ -87,9 +70,7 @@ export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
     setBusy('Sending your portrait…')
     setProgress(0)
     try {
-      const start=await fetch(endpoint,{method:'POST',headers:{'X-Photo-Consent':'yes',...(verify?{'X-Challenge':challenge,'X-Code':code}:{})},body:image,signal})
-      if(start.status===403 && verify) {setError('Check the code or request a new one. Codes expire after 10 minutes.'); return}
-      if(start.status===429) { setError('Today’s free preview limit has been reached. Try tomorrow or request a quote.'); return }
+      const start=await fetch(endpoint,{method:'POST',headers:{'X-Photo-Consent':'yes'},body:image,signal})
       if(!start.ok) throw Error()
       const {ticket}=await start.json()
       if(!ticket) throw Error()
@@ -139,17 +120,6 @@ export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
                 finally { setBusy('') }
               }}/>
             </label>}
-            {!busy && verify && <div className="verification">
-              <label>One free preview per email each day
-                <input type="email" autoComplete="email" placeholder="Email address" value={email} disabled={sending}
-                  onChange={e=>{setEmail(e.target.value); setChallenge(''); setCode('')}} />
-              </label>
-              <button disabled={sending || !email.includes('@')} onClick={sendCode}>{sending?'Sending…':challenge?'Resend code':'Email me a code'}</button>
-              {challenge && <label>Enter the six-digit code sent to {email}
-                <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-                  onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/>
-              </label>}
-            </div>}
             {!busy && <label className="permission">
               <input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
               I have permission to share this person’s photo and agree to send it to Tripo AI to generate a 3D preview.
@@ -157,7 +127,7 @@ export default function BustJourney({quote}:{quote:(preview:boolean)=>void}) {
             {busy ? <div role="status">{busy} {progress>0 && progress+'%'}
               <progress aria-label="Generation progress" value={progress||undefined} max={100}/>
               <p>Keep this window open to see the result.</p>
-            </div> : <button className="generate" disabled={!image || !consent || sending || (verify && (!challenge || code.length!==6))} onClick={generate}>Generate for free →</button>}
+            </div> : <button className="generate" disabled={!image || !consent} onClick={generate}>Generate for free →</button>}
             {error && <p role="alert">{error}</p>}
           </div>
         </div>}

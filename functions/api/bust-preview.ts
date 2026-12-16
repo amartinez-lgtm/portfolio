@@ -1,34 +1,16 @@
-// No images are stored in D1. A random, short-lived ticket scopes polling to one job.
-interface Statement {
-  bind(...values:(string|number)[]):Statement
-  run():Promise<{meta:{changes:number}}>
-  first():Promise<{task?:string; visitor?:string; digest?:string}|null>
-}
 interface Env {
   TRIPO_API_KEY?:string
-  BUST_IDENTITY?:string
-  RESEND_API_KEY?:string
-  RESEND_FROM?:string
-  BUST_DAILY_LIMIT?:string
-  BUST_PER_IP_LIMIT?:string
-  BUST_DB?:{prepare(sql:string):Statement}
+  BUST_PREVIEWS_DISABLED?:string
 }
 type Context={request:Request; env:Env}
-function limits(env:Env) {
-  const all=Number(env.BUST_DAILY_LIMIT), perIP=Number(env.BUST_PER_IP_LIMIT)
-  const byEmail=env.BUST_IDENTITY==='email'
-  if(byEmail && (!env.RESEND_API_KEY || !env.RESEND_FROM)) return
-  if(env.TRIPO_API_KEY && env.BUST_DB && Number.isSafeInteger(all) && all>0 &&
-      Number.isSafeInteger(perIP) && perIP>0 && perIP<=all) {
-    return {all,perIP,byEmail,db:env.BUST_DB,key:env.TRIPO_API_KEY}
-  }
+function previewKey(env:Env) {
+  return env.BUST_PREVIEWS_DISABLED==='true' ? undefined : env.TRIPO_API_KEY?.trim()
 }
 function reply(body:object,status=200) {
   return Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 }
 export function onRequestGet({env}:Context) {
-  const settings=limits(env)
-  return reply(settings ? {enabled:true,verifyEmail:settings.byEmail} : {enabled:false})
+  return reply({enabled:!!previewKey(env)})
 }
 async function tripo(key:string,path:string,body?:FormData|string) {
   const headers=new Headers({Authorization:'Bearer '+key})
@@ -41,55 +23,45 @@ async function tripo(key:string,path:string,body?:FormData|string) {
   if((result.code!=null && result.code!==0) || result.status==='error') throw Error()
   return result.data??result
 }
-async function hash(input:string) {
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input))
-  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+// The browser holds an authenticated, encrypted task reference. No visitor
+// record, photo, model URL or account identifier is persisted by the site.
+const encoder=new TextEncoder()
+async function receiptKey(key:string) {
+  const bytes=await crypto.subtle.digest('SHA-256',encoder.encode('leva/bust-preview/v1/'+key))
+  return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt'])
+}
+async function issue(key:string,task:string) {
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const payload=encoder.encode(JSON.stringify({task,expires:Date.now()+2*60*60*1000}))
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await receiptKey(key),payload)
+  return btoa(String.fromCharCode(...iv,...new Uint8Array(data)))
+}
+async function redeem(key:string,ticket:unknown) {
+  if(typeof ticket!=='string' || ticket.length>2048) return
+  try {
+    const bytes=Uint8Array.from(atob(ticket),c=>c.charCodeAt(0))
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await receiptKey(key),bytes.slice(12))
+    const {task,expires}=JSON.parse(new TextDecoder().decode(data))
+    if(expires>Date.now() && typeof task==='string') return task
+  } catch {
+    // Invalid receipts never reach the provider.
+    return
+  }
 }
 export async function onRequestPost({request,env}:Context) {
   const fail=(status:number)=>reply({state:'unavailable'},status)
-  const settings=limits(env)
-  if(!settings) return fail(503)
+  const key=previewKey(env)
+  if(!key) return fail(503)
   if(request.headers.get('origin')!==new URL(request.url).origin) return fail(403)
-  const {db,key,all,perIP}=settings
   const type=request.headers.get('content-type')
-  const day=new Date().toISOString().slice(0,10)
-  const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10)
+  let stage='status'
   try {
     if(type==='application/json') {
-      const {ticket,email}=await request.json()
-      if(settings.byEmail && typeof email==='string') {
-        const address=email.trim().toLowerCase()
-        const ip=request.headers.get('cf-connecting-ip')
-        if(!ip || address.length>254 || !/^[a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(address)) return fail(400)
-        const visitor=await hash(key+'|'+day+'|email|'+address)
-        const sender=await hash(key+'|'+day+'|ip|'+ip)
-        const challenge=crypto.randomUUID()
-        const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
-        const digest=await hash(key+'|'+challenge+'|'+pin)
-        const now=Date.now()
-        await db.prepare('DELETE FROM bust_codes WHERE created<?').bind(now-86400000).run()
-        const issued=await db.prepare(`INSERT INTO bust_codes(id,visitor,sender,digest,created)
-          SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM bust_codes WHERE visitor=? AND created>?)
-          AND (SELECT count(*) FROM bust_codes WHERE visitor=?)<4
-          AND (SELECT count(*) FROM bust_codes WHERE sender=?)<12
-          AND (SELECT count(*) FROM bust_codes)<?
-          AND NOT EXISTS (SELECT 1 FROM bust_previews WHERE visitor=?)
-          AND (SELECT count(*) FROM bust_previews WHERE day=?)<?`)
-          .bind(challenge,visitor,sender,digest,now,visitor,now-60000,visitor,sender,all*5,visitor,day,all).run()
-        if(!issued.meta.changes) return fail(429)
-        const mail=await fetch('https://api.resend.com/emails',{
-          method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-          body:JSON.stringify({from:env.RESEND_FROM,to:[address],subject:'Your Leva LLC portrait preview code',
-            text:'Your verification code is '+pin+'. It expires in 10 minutes. If you did not request a preview, ignore this email.'}),
-          signal:AbortSignal.timeout(12000)
-        })
-        return mail.ok ? reply({challenge}) : fail(502)
-      }
-      if(typeof ticket!=='string' || !/^[0-9a-f-]{36}$/.test(ticket)) return fail(400)
-      const row=await db.prepare('SELECT task FROM bust_previews WHERE ticket=? AND day>=?')
-        .bind(await hash(ticket),yesterday).first()
-      if(!row?.task) return fail(404)
-      const job=await tripo(key,'tasks/'+encodeURIComponent(row.task))
+      if(Number(request.headers.get('content-length'))>4096) return fail(413)
+      const body=await request.json().catch(()=>null)
+      const task=await redeem(key,body?.ticket)
+      if(!task) return fail(404)
+      const job=await tripo(key,'tasks/'+encodeURIComponent(task))
       if(job.status==='success') {
         const url=job.output?.model_url??job.output?.model
         if(typeof url!=='string' || new URL(url).protocol!=='https:') return fail(502)
@@ -99,46 +71,27 @@ export async function onRequestPost({request,env}:Context) {
       return reply({state:job.status,progress:Math.max(0,Math.min(99,Number(job.progress)||0))})
     }
     if(type!=='image/jpeg' || request.headers.get('x-photo-consent')!=='yes') return fail(400)
-    const ip=request.headers.get('cf-connecting-ip')
-    if(!ip) return fail(403)
     const max=4*1024*1024
     const size=Number(request.headers.get('content-length'))
     if(!size || size>max) return fail(413)
     const bytes=new Uint8Array(await request.arrayBuffer())
     if(bytes.length!==size || bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255 ||
        bytes.at(-2)!==255 || bytes.at(-1)!==217) return fail(400)
-    const ticket=crypto.randomUUID()
-    const id=await hash(ticket)
-    let visitor=await hash(key+'|'+day+'|'+ip)
-    if(settings.byEmail) {
-      const challenge=request.headers.get('x-challenge')
-      const code=request.headers.get('x-code')
-      if(!challenge || !code || !/^[0-9a-f-]{36}$/.test(challenge) || !/^\d{6}$/.test(code)) return fail(403)
-      const digest=await hash(key+'|'+challenge+'|'+code)
-      const cutoff=Math.max(Date.parse(day),Date.now()-600000)
-      const row=await db.prepare(`UPDATE bust_codes SET tries=tries+1
-        WHERE id=? AND created>=? AND tries<5 RETURNING visitor,digest`).bind(challenge,cutoff).first()
-      if(!row?.visitor || row.digest!==digest) return fail(403)
-      visitor=row.visitor
-    }
-    await db.prepare('DELETE FROM bust_previews WHERE day<?').bind(yesterday).run()
-    // Reserve atomically before any billable work. Failed attempts still count.
-    const reservation=await db.prepare(`INSERT INTO bust_previews(ticket,day,visitor)
-      SELECT ?,?,? WHERE (SELECT count(*) FROM bust_previews WHERE day=?) < ?
-      AND (SELECT count(*) FROM bust_previews WHERE day=? AND visitor=?) < ?`)
-      .bind(id,day,visitor,day,all,day,visitor,settings.byEmail?1:perIP).run()
-    if(!reservation.meta.changes) return fail(429)
+    stage='upload'
     const form=new FormData()
     form.append('file',new Blob([bytes],{type:'image/jpeg'}),'portrait.jpg')
     const upload=await tripo(key,'files',form)
     if(!upload.file_token) return fail(502)
+    stage='generation'
     const job=await tripo(key,'generation/image-to-model',JSON.stringify({
       input:upload.file_token,model:'v3.1-20260211',texture:false,pbr:false
     }))
     if(typeof job.task_id!=='string' || !job.task_id) return fail(502)
-    await db.prepare('UPDATE bust_previews SET task=? WHERE ticket=?').bind(job.task_id,id).run()
+    console.info('bust_preview_submitted')
+    const ticket=await issue(key,job.task_id)
     return reply({ticket,state:'queued'},202)
   } catch {
+    console.error('bust_preview_error',stage)
     return fail(502)
   }
 }

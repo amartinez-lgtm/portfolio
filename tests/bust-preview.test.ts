@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DatabaseSync } from 'node:sqlite'
-import { readFileSync } from 'node:fs'
 import { onRequestGet, onRequestPost } from '../functions/api/bust-preview.ts'
 
 const origin='https://example.com'
@@ -12,29 +10,16 @@ function request(ip='203.0.113.5',consent='yes',ticket?:string) {
     'content-length':String(bytes.length),'cf-connecting-ip':ip,'x-photo-consent':consent,
   },body:ticket?JSON.stringify({ticket}):bytes})
 }
-function fixture() {
-  const db=new DatabaseSync(':memory:')
-  db.exec(readFileSync(new URL('../migrations/0001_bust_previews.sql',import.meta.url),'utf8'))
-  db.exec(readFileSync(new URL('../migrations/0002_bust_codes.sql',import.meta.url),'utf8'))
-  const BUST_DB={prepare(sql:string){
-    const statement=db.prepare(sql)
-    return {bind(...args:(number|string)[]){
-      return {
-        async run(){return {meta:{changes:Number(statement.run(...args).changes)}}},
-        async first(){return statement.get(...args) as {task:string}|null},
-      }
-    }}
-  }}
-  return {TRIPO_API_KEY:'test',BUST_DB,BUST_DAILY_LIMIT:'2',BUST_PER_IP_LIMIT:'1'}
-}
-test('generation stays off without credentials, DB and both caps',async()=>{
-  const ctx={request:request(),env:{}}
-  assert.deepEqual(await onRequestGet(ctx).json(),{enabled:false})
-  assert.equal((await onRequestPost(ctx)).status,503)
-  assert.equal((await onRequestPost({...ctx,env:{...fixture(),BUST_DAILY_LIMIT:'0'}})).status,503)
+const env={TRIPO_API_KEY:'test'}
+test('only the key is required and the emergency switch disables generation',async()=>{
+  assert.deepEqual(await onRequestGet({request:request(),env}).json(),{enabled:true})
+  for(const config of [{},{TRIPO_API_KEY:' '},{...env,BUST_PREVIEWS_DISABLED:'true'}]){
+    const ctx={request:request(),env:config}
+    assert.deepEqual(await onRequestGet(ctx).json(),{enabled:false})
+    assert.equal((await onRequestPost(ctx)).status,503)
+  }
 })
-test('consent, atomic budgets, private progress and result lookup',async t=>{
-  const env=fixture()
+test('unlimited submissions with consent and private expiring receipts',async t=>{
   const post=(request:Request)=>onRequestPost({env,request})
   let calls=0
   t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
@@ -60,37 +45,24 @@ test('consent, atomic budgets, private progress and result lookup',async t=>{
   assert.equal((await post(request(undefined,'yes',crypto.randomUUID()))).status,404)
   assert.deepEqual(await (await post(request(undefined,'yes',ticket))).json(),{state:'running',progress:45})
   assert.deepEqual(await (await post(request(undefined,'yes',ticket))).json(),{state:'ready',url:origin+'/sample.glb'})
-  assert.equal((await post(request())).status,429)
-  assert.equal((await post(request('203.0.113.6'))).status,202)
-  assert.equal((await post(request('203.0.113.7'))).status,429)
-  assert.equal(calls,6)
+  assert.equal(ticket.includes('test-job'),false)
+  const changed=(ticket[0]==='a'?'b':'a')+ticket.slice(1)
+  assert.equal((await post(request(undefined,'yes',changed))).status,404)
+  assert.equal((await onRequestPost({request:request(undefined,'yes',ticket),env:{TRIPO_API_KEY:'other'}})).status,404)
+  const later=Date.now()+7200001
+  t.mock.method(Date,'now',()=>later)
+  assert.equal((await post(request(undefined,'yes',ticket))).status,404)
+  assert.equal(calls,4)
+  for(let i=0;i<12;i++) assert.equal((await post(request())).status,202)
+  assert.equal(calls,28)
 })
-
-test('verified email quota survives a change of network',async t=>{
-  const env={...fixture(),BUST_IDENTITY:'email',RESEND_API_KEY:'fake',RESEND_FROM:'test@example.org'}
-  const post=(request:Request)=>onRequestPost({request,env})
-  let pin=''
-  t.mock.method(globalThis,'fetch',async(url:string,init:RequestInit)=>{
-    if(url.endsWith('/emails')) {
-      pin=JSON.parse(String(init.body)).text.match(/\d{6}/)[0]
-      return Response.json({id:'sent'})
-    }
-    return Response.json(url.endsWith('/files')?{file_token:'test'}:{task_id:'test-id'})
-  })
-  const send=()=>post(new Request(origin+'/api/bust-preview',{method:'POST',
-    headers:{origin,'content-type':'application/json','cf-connecting-ip':'203.0.113.5'},
-    body:JSON.stringify({email:'Visitor@Example.org'})}))
-  const {challenge}=await (await send()).json()
-  assert.equal(pin.length,6)
-  assert.equal((await send()).status,429)
-  const submit=(ip:string,code:string)=>{
-    const r=request(ip)
-    r.headers.set('x-code',code)
-    r.headers.set('x-challenge',challenge)
-    return post(r)
-  }
-  assert.equal((await post(request())).status,403)
-  assert.equal((await submit('203.0.113.5',pin==='000000'?'111111':'000000')).status,403)
-  assert.equal((await submit('203.0.113.5',pin)).status,202)
-  assert.equal((await submit('203.0.113.6',pin)).status,429)
+test('reject cross-origin posts and malformed photos before calling Tripo',async t=>{
+  const api=t.mock.method(globalThis,'fetch',()=>{throw Error()})
+  const other=request()
+  other.headers.set('origin','https://elsewhere.example')
+  assert.equal((await onRequestPost({request:other,env})).status,403)
+  const invalid=request()
+  invalid.headers.set('content-length','3')
+  assert.equal((await onRequestPost({request:invalid,env})).status,400)
+  assert.equal(api.mock.callCount(),0)
 })
