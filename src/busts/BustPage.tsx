@@ -12,6 +12,7 @@ export default function BustPage() {
   useEffect(() => {
     if (draft) draftRef.current?.focus()
   }, [draft])
+  useEffect(() => { if(location.hash === "#commission") document.getElementById("commission")?.scrollIntoView() }, [])
   const message = [
     'Hi Avelino,', '', 'I’d like a quote for a custom portrait bust.',
     'Reference: ' + reference, notes.trim(), '', 'What would you need from me to get started?',
@@ -21,12 +22,12 @@ export default function BustPage() {
     <ShopHeader current="busts" />
     <main>
       <PortraitHall />
-      <section className="commission">
+      <section id="commission" className="commission">
         <div>
           <p className="bust-label">XYZ / Made to order</p>
           <h1>Custom portrait busts</h1>
           <p>I turn photographs or a 3D scan into a printed sculpture. Tell me who you’d like to capture and where the piece will live. I’ll follow up about reference images, size, timing and a quote.</p>
-          <a href="/gallery/">Explore the full gallery →</a>
+          <a href="/gallery/#grid">Explore the full gallery →</a>
         </div>
         <div>
           <form onChange={() => setDraft('')} onSubmit={event => {

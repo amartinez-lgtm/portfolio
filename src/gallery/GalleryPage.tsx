@@ -1,5 +1,6 @@
+import PortraitHall from '../busts/PortraitHall'
 import ShopHeader from '../store/ShopHeader'
-import { useState, useRef, lazy, Suspense, Component, type ReactNode } from 'react'
+import { useEffect, useState, useRef, lazy, Suspense, Component, type ReactNode } from 'react'
 import { galleryPieces } from '../data/gallery'
 import type { GalleryPiece } from '../data/gallery'
 import './GalleryPage.css'
@@ -166,6 +167,12 @@ function AgeGate({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () 
 }
 
 export default function GalleryPage() {
+  const [grid,setGrid] = useState(location.hash === '#grid')
+  useEffect(() => {
+    const update=()=>setGrid(location.hash === '#grid')
+    window.addEventListener('hashchange',update)
+    return ()=>window.removeEventListener('hashchange',update)
+  },[])
   const [selected, setSelected] = useState<GalleryPiece | null>(null)
   const [adultConfirmed, setAdultConfirmed] = useState(false)
   const [pendingConfirm, setPendingConfirm] = useState<GalleryPiece | null>(null)
@@ -185,19 +192,15 @@ export default function GalleryPage() {
     <div className="gl">
       <ShopHeader current="gallery" />
 
-      <section className="gl-hero">
-        <div className="gl-hero__inner">
-          <p className="gl-eyebrow">Sculpture · Leva LLC</p>
-          <h1 className="gl-headline">The Gallery</h1>
-          <p className="gl-sub">
-            Work off the shelf — portrait busts, figurative studies, and pieces made
-            to tell a story rather than fill a need. Modeled, printed, and finished by hand.
-          </p>
+      <main>
+        <div className="gl-switch">
+          <h1>The Gallery</h1>
+          <a href="#hall" aria-current={!grid?'page':undefined}>3D Hall</a>
+          <a href="#grid" aria-current={grid?'page':undefined}>Grid</a>
         </div>
-      </section>
-
-      <main className="gl-main">
-        <div className="gl-grid">
+        {!grid && <PortraitHall />}
+        <div className="gl-main">
+        {grid && <div className="gl-grid">
           {galleryPieces.map((piece) => (
             <PieceCard
               key={piece.id}
@@ -206,7 +209,7 @@ export default function GalleryPage() {
               onOpen={() => openPiece(piece)}
             />
           ))}
-        </div>
+        </div>}
 
         <div className="gl-commission">
           <p className="gl-commission__title">Want a piece of your own?</p>
@@ -214,8 +217,9 @@ export default function GalleryPage() {
             Portrait busts from a scan or photos, custom figures, one-off sculptural work —
             commissions are open. Each piece is handled personally by Avelino Martinez.
           </p>
-          <a className="gl-btn gl-btn--primary" href="/busts/">Commission a portrait bust</a>
+          <a className="gl-btn gl-btn--primary" href="/busts/#commission">Commission a portrait bust</a>
           <button className="gl-btn gl-btn--ghost" onClick={() => handleCommissionEmail()}>Other sculpture inquiries</button>
+        </div>
         </div>
       </main>
 

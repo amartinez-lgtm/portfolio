@@ -1,26 +1,25 @@
 import {
-  BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight,
+  Box3, BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene,
   Raycaster, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { galleryPieces } from '../data/gallery'
 
 // Front angles are calibrated for each scan's own coordinate system.
 export const portraits = [
-  { id:'tina', yaw:0 }, { id:'noah', yaw:0 }, { id:'papa', yaw:1.57 },
-  { id:'nana', yaw:0 }, { id:'gf-mom', yaw:0 },
-].flatMap(({id,yaw}) => {
+  { id:'tina', yaw:0, x:-2.52, z:2 }, { id:'noah', yaw:0, x:-2.52, z:-3 },
+  { id:'papa', yaw:1.57, x:2.52, z:-3 }, { id:'nana', yaw:0, x:0, z:-6.5 },
+  { id:'gf-mom', yaw:0, x:2.52, z:2 },
+].flatMap(({id,yaw,x,z}) => {
   const piece = galleryPieces.find(p => p.id === id && !p.nsfw && p.status === 'available')
-  const url = piece?.model3d?.parts[0]?.url
-  return piece && url ? [{ id, title:piece.title, url, yaw }] : []
+  const url = id==='nana' ? '/gallery/nana-portrait.glb' : piece?.model3d?.parts[0]?.url
+  return piece && url ? [{ id, title:piece.title, url, yaw, x, z, facing:-Math.sign(x)*1.14 }] : []
 })
 
 export type View = 'Hall' | 'Portrait' | 'Detail'
 type Status = 'loading' | 'ready' | 'failed'
-const spacing = 3.65
-const center = (portraits.length - 1) / 2
-const position = (i:number) => (i-center)*spacing
 
 function glowTexture() {
   const canvas = document.createElement('canvas')
@@ -40,7 +39,7 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
   renderer.setClearColor(0x12121a)
   const scene = new Scene()
-  scene.fog = new Fog(0x151625,7,24)
+  scene.fog = new Fog(0x151625,10,32)
   const camera = new PerspectiveCamera(39,1,.05,45)
   const warm = new DirectionalLight(0xffe1b9,2.35)
   warm.position.set(-4,6,4)
@@ -51,7 +50,7 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
   const stone = new MeshStandardMaterial({color:0x343341, roughness:.64})
   const dark = new MeshStandardMaterial({color:0x181a24})
   const bronze = new MeshStandardMaterial({color:0xc9a46c, metalness:.38, roughness:.35})
-  const marble = new MeshStandardMaterial({color:0xede1ce,roughness:.78})
+  const printMaterial = new MeshStandardMaterial({color:0xede1ce,roughness:.78})
   const light = new MeshBasicMaterial({color:0xffdd98})
   const tile = new MeshStandardMaterial({color:0x282934})
   const glow = glowTexture()
@@ -63,94 +62,146 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
     parent.add(mesh)
     return mesh
   }
-  const plaques: MeshBasicMaterial[] = []
+
   const hall = new Group()
   scene.add(hall)
-  part(hall,new BoxGeometry(48,14,.4),dark,0,5,-1.7)
-  part(hall,new BoxGeometry(48,.15,22),tile,0,-.075,8)
-  for(let i=-10;i<=10;i++) {
-    part(hall,new BoxGeometry(.015,.006,20),dark,i*spacing/2,0,8)
-    part(hall,new BoxGeometry(42,.006,.015),dark,0,0,i*spacing/2)
+  // The long axis is Z. The central aisle stays clear all the way to Nana.
+  part(hall,new BoxGeometry(8,.16,20),tile,0,-.08,2)
+  part(hall,new BoxGeometry(8,.2,20),dark,0,6.1,2)
+  for(let z=-8;z<=12;z+=1.25) part(hall,new BoxGeometry(8,.006,.016),dark,0,0,z)
+  for(let x=-3.75;x<=3.75;x+=1.25) part(hall,new BoxGeometry(.016,.006,20),dark,x,0,2)
+  for(const side of [-1,1]) {
+    part(hall,new BoxGeometry(8,.2,.2),bronze,0,.1,side*9.9+2)
+    part(hall,new BoxGeometry(8,6,.2),dark,0,3,side*10+2)
+    part(hall,new BoxGeometry(.2,6,20),dark,side*4,3,2)
+    for(const x of [1.22,1.32]) part(hall,new BoxGeometry(.024,.01,20),bronze,x*side,0,2)
+    for(const y of [.18,4.58,5.72]) part(hall,new BoxGeometry(.32,.09,20),bronze,3.8*side,y,2)
+    part(hall,new BoxGeometry(.42,.34,20),stone,3.77*side,4.81,2)
+    part(hall,new BoxGeometry(.12,.04,20),light,3.55*side,4.98,2)
+    for(let z=-8;z<=12;z+=5) {
+      const x=side*3.5
+      part(hall,new CylinderGeometry(.23,.29,4.6,32),stone,x,2.3,z)
+      for(const y of [.12,.32,4.28,4.48]) part(hall,new CylinderGeometry(.36,.36,.105,32),bronze,x,y,z)
+      if(side===1) {
+        for(const [r,mat] of [[3.52,stone],[3.32,bronze]] as const) {
+          const arch=part(hall,new TorusGeometry(r,mat===stone ? .18 : .033,10,64,Math.PI),mat,0,4.45,z)
+          arch.scale.y=.43
+        }
+        part(hall,new BoxGeometry(2,.06,3.8),bronze,0,5.96,z+2.5)
+        part(hall,new BoxGeometry(1.84,.06,3.64),light,0,5.93,z+2.5)
+      }
+    }
   }
-  // Repeated recessed bays, vaulted moldings, fluted columns and individual plinths.
-  for(let i=-2;i<portraits.length+2;i++) {
-    const bay = new Group()
-    bay.position.x = position(i)
+  function alcove(x:number,z:number,yaw:number) {
+    const bay=new Group()
+    bay.position.set(x,0,z)
+    bay.rotation.y=yaw
     hall.add(bay)
-    const edge = spacing/2
-    part(bay,new PlaneGeometry(3.5,5.4),halo,0,2.35,-1.46)
-    for(const [radius,width,material] of [[1.54,.14,stone],[1.37,.022,bronze],[1.29,.012,light]] as const) {
-      part(bay,new TorusGeometry(radius,width,8,64,Math.PI),material,0,2.85,-1.2)
-      for(const dir of [-1,1]) part(bay,new CylinderGeometry(width,width,2.85,10),material,dir*radius,1.425,-1.2)
+    part(bay,new PlaneGeometry(4.9,5.6),halo,0,2.35,.02)
+    for(const [radius,width,material] of [[1.78,.14,stone],[1.58,.028,bronze],[1.49,.014,light]] as const) {
+      part(bay,new TorusGeometry(radius,width,8,64,Math.PI),material,0,2.65,.16)
+      for(const dir of [-1,1]) part(bay,new CylinderGeometry(width,width,2.65,10),material,dir*radius,1.325,.16)
     }
-    part(bay,new CylinderGeometry(.215,.25,4.6,32),stone,edge,2.3,-.91)
-    for(let j=0;j<9;j++) {
-      const angle = Math.PI*j/8
-      part(bay,new CylinderGeometry(.028,.03,4.28,8),stone,edge+.23*Math.cos(angle),2.3,-.91+.23*Math.sin(angle))
-    }
-    for(const y of [.12,.3,4.3]) part(bay,new CylinderGeometry(.32,.34,.095,32),bronze,edge,y,-.91)
-    part(bay,new BoxGeometry(spacing,.2,.42),stone,0,.1,-1.25)
-    part(bay,new PlaneGeometry(3.4,2.2),shade,0,.009,0).rotation.x = -Math.PI/2
-    if(!portraits[i]) continue
-    for(const [r,h,y,mat] of [[.83,.12,.06,stone],[.74,.08,.16,bronze],[.66,1.02,.71,dark],
-      [.69,.035,1.215,bronze],[.76,.1,1.28,stone],[.71,.018,1.34,light],[.71,.05,1.374,dark]] as const) {
-      part(bay,new CylinderGeometry(r,r,h,64),mat,0,y,0)
-    }
-    part(bay,new PlaneGeometry(1.36,1.36),shade,0,1.402,0).rotation.x = -Math.PI/2
-    const plate = document.createElement('canvas')
-    plate.width=384
-    plate.height=100
-    const ctx=plate.getContext('2d')!
-    ctx.fillStyle='#d7b477'
-    ctx.fillRect(0,0,384,100)
-    ctx.fillStyle='#211b17'
-    ctx.font='bold 52px Georgia, serif'
-    ctx.textAlign='center'
-    ctx.fillText(portraits[i].title.toUpperCase(),192,68)
-    const label=new MeshBasicMaterial({ map:new CanvasTexture(plate) })
-    plaques.push(label)
-    part(bay,new BoxGeometry(.61,.16,.025),label,0,.89,.663)
   }
+  for(const side of [-1,1]) {
+    alcove(0,2+side*9.9,side===1?Math.PI:0)
+    for(let z=-5.5;z<12;z+=5) alcove(side*3.9,z,-side*Math.PI/2)
+  }
+  const exhibits=portraits.map(item=>{
+    const exhibit=new Group()
+    exhibit.position.set(item.x,0,item.z)
+    exhibit.rotation.y=item.facing
+    hall.add(exhibit)
+    part(exhibit,new PlaneGeometry(1.9,1.9),shade,0,.009,0).rotation.x=-Math.PI/2
+    return exhibit
+  })
 
-  let selected = Math.floor(center)
-  let view:View = 'Portrait'
+  let selected = portraits.findIndex(p=>p.id==='nana')
+  let view:View = 'Hall'
   let disposed = false
   let frame = 0
   let last = 0
   let angle = 0
   let pitch = 0
-  const target = new Vector3()
-  const end = new Vector3()
-  const aim = new Vector3()
+  let walking = false
+  let transition = 0
+  const start = new PerspectiveCamera()
+  const keys = new Set<string>()
+  const velocity = new Vector3()
+  const destination = new PerspectiveCamera()
+  const end = destination.position
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const statues: Array<Mesh | undefined> = []
+  const pickable: Mesh[] = []
+  // The uploaded assembly uses a 928.4-unit column and a 110.5-unit bust foot.
+  const scale=2.65/928.4
+  const heights=portraits.map(()=>.96)
   const statuses = portraits.map<Status>(() => 'loading')
   const abort = new AbortController()
 
-  // Only render when moving, resizing or loading geometry.
+  function walk(dt:number) {
+    const axis=(a:string,b:string)=>Number(keys.has(a))-Number(keys.has(b))
+    const motion=new Vector3(axis('d','a'),0,axis('s','w')).normalize()
+    motion.applyAxisAngle(new Vector3(0,1,0),angle).multiplyScalar(3.4)
+    velocity.lerp(motion,reduced.matches?1:1-Math.exp(-12*dt))
+    end.addScaledVector(velocity,dt)
+    // Slide along the plinths rather than walking through a sculpture.
+    for(const item of portraits) {
+      const dx=end.x-item.x, dz=end.z-item.z
+      const distance=Math.hypot(dx,dz)
+      if(distance>0 && distance<1.25) {
+        end.x=item.x+dx*1.25/distance
+        end.z=item.z+dz*1.25/distance
+      }
+    }
+    end.x=Math.max(-3,Math.min(3,end.x))
+    end.z=Math.max(-5.2,Math.min(10.8,end.z))
+  }
   function draw(now:number) {
     frame = 0
     if(disposed) return
-    const amount = reduced.matches ? 1 : 1-Math.exp(-Math.min(now-last,100)*.006)
-    last = now
-    camera.position.lerp(end,amount)
-    aim.lerp(target,amount)
-    camera.lookAt(aim)
+    const dt=Math.max(0,Math.min((now-last)/1000,.08))
+    last=now
+    const moving=keys.size>0 || velocity.lengthSq()>.001
+    if(moving) walk(dt)
+    if(transition>0 && !reduced.matches) {
+      const t=Math.min(1,(now-transition)/1400)
+      const ease=t*t*(3-2*t)
+      camera.position.lerpVectors(start.position,end,ease)
+      camera.quaternion.slerpQuaternions(start.quaternion,destination.quaternion,ease)
+      if(t===1) transition=0
+    } else {
+      const amount=reduced.matches?1:1-Math.exp(-dt*15)
+      camera.position.lerp(end,amount)
+      camera.quaternion.slerp(destination.quaternion,amount)
+    }
     renderer.render(scene,camera)
-    if(camera.position.distanceTo(end)+aim.distanceTo(target)>.002) invalidate()
+    if((transition && !reduced.matches) || moving || camera.position.distanceTo(end)+camera.quaternion.angleTo(destination.quaternion)>.0005) frame=requestAnimationFrame(draw)
   }
   function invalidate() {
-    if (!frame && !disposed) frame=requestAnimationFrame(draw)
+    if (!frame && !disposed) {
+      last=performance.now()
+      frame=requestAnimationFrame(draw)
+    }
   }
   function pose(snap=false) {
-    const x = position(selected)
-    const wide = view === 'Hall'
-    const distance = (wide ? Math.min(11, Math.max(7.5,26.8/camera.aspect)) : view === 'Detail' ? 2.42 : 4.55) * Math.max(1,.67/camera.aspect)
-    const y = wide ? 2.06 : view === 'Detail' ? 2.89 : 2.33
-    target.set(x,y,0)
-    end.set(x+(wide ? -.42 : 0),y+(wide ? 1.06 : .13)+pitch,distance)
-    if(snap) { camera.position.copy(end); aim.copy(target) }
-    last=performance.now()
+    const item=portraits[selected]
+    const narrow=Math.max(0,Math.min(1,(1.3-camera.aspect)/.65))
+    camera.fov=view==='Portrait' ? 65+8*narrow : 49+14*narrow
+    camera.updateProjectionMatrix()
+    if(view==='Hall') {
+      const halfWidth=camera.aspect*Math.tan(camera.fov*Math.PI/360)
+      if(!walking) end.set(0,2.12,2+Math.max(3.7,Math.min(8.8,3.76/halfWidth)))
+      destination.rotation.set(pitch,angle,0,'YXZ')
+    } else {
+      const detail=view==='Detail'
+      const height=heights[selected]
+      const y=detail ? 2.65+height*.56 : (2.65+height)*.477
+      const distance=(detail ? height*1.65 : (2.65+height)*1.245) * (1-.075*narrow)
+      const yaw=item.facing+angle
+      end.set(item.x+distance*Math.sin(yaw),y+.1+pitch,item.z+distance*Math.cos(yaw))
+      destination.lookAt(item.x,y,item.z)
+    }
+    if(snap) { transition=0; camera.position.copy(end); camera.quaternion.copy(destination.quaternion) }
     invalidate()
   }
   function resize() {
@@ -158,31 +209,54 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
     if(!w || !h) return
     renderer.setSize(w,h,false)
     camera.aspect=w/h
-    camera.updateProjectionMatrix()
     pose(true)
   }
   const size = new ResizeObserver(resize)
   size.observe(canvas)
   resize()
 
+  async function geometryFor(url:string) {
+    const response=await fetch(url,{signal:abort.signal})
+    if(!response.ok) throw new Error('Model unavailable')
+    const bytes=await response.arrayBuffer()
+    if(disposed) return
+    if(url.endsWith('.stl')) return new STLLoader().parse(bytes)
+    const {scene}=await new GLTFLoader().parseAsync(bytes,'')
+    const model=scene.children[0] as Mesh
+    if(disposed) { model.geometry.dispose(); return }
+    return model.geometry
+  }
+
   async function load(i:number) {
     const item=portraits[i]
     try {
-      const response=await fetch(item.url,{signal:abort.signal})
-      if(!response.ok) throw new Error('Model unavailable')
-      const bytes=await response.arrayBuffer()
-      if(disposed) return
-      const geometry=new STLLoader().parse(bytes)
-      geometry.center()
+      const geometry=await geometryFor(item.url)
+      if(!geometry || disposed) return
       geometry.computeBoundingBox()
-      const height=geometry.boundingBox!.getSize(new Vector3()).y
-      const mesh=new Mesh(geometry,marble)
-      mesh.scale.setScalar(2/height)
-      mesh.position.set(position(i),2.4,0)
-      mesh.rotation.y=item.yaw+(selected===i ? angle : 0)
-      statues[i]=mesh
-      scene.add(mesh)
+      const bounds=geometry.boundingBox!
+      let ratio=scale
+      if(item.id==='nana') {
+        // Keep the original horizontal offset from the assembled print.
+        geometry.translate(0,-bounds.min.y,0)
+      } else {
+        // Align by the bottom contact patch, independent of hair and shoulders.
+        const foot=new Box3()
+        const vertices=geometry.getAttribute('position')
+        const point=new Vector3()
+        for(let j=0;j<vertices.count;j++) {
+          if(vertices.getY(j)<=bounds.min.y+.001) foot.expandByPoint(point.fromBufferAttribute(vertices,j))
+        }
+        ratio=scale*110.5/(foot.max.x-foot.min.x)
+        const center=foot.getCenter(point)
+        geometry.translate(-center.x,-bounds.min.y,-center.z)
+      }
+      heights[i]=bounds.getSize(new Vector3()).y*ratio
+      const mesh=part(exhibits[i],geometry,printMaterial,0,2.65,0)
+      mesh.scale.setScalar(ratio)
+      mesh.rotation.y=item.yaw
+      pickable.push(mesh)
       statuses[i]='ready'
+      if(selected===i && view!=='Hall') pose()
     } catch {
       if(disposed) return
       statuses[i]='failed'
@@ -190,21 +264,42 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
     if(selected===i) report(statuses[i])
     invalidate()
   }
-  // Give the central portrait priority over neighboring exhibits.
-  void load(selected).then(() => {
-    if(!disposed) portraits.forEach((_,i) => { if(statuses[i]==='loading') void load(i) })
+
+  async function installPedestals() {
+    const geometry=await geometryFor('/gallery/pedestal.glb')
+    if(!geometry || disposed) return
+    for(const exhibit of exhibits) {
+      const stand=part(exhibit,geometry,printMaterial,0,0,0)
+      stand.scale.setScalar(scale)
+      pickable.push(stand)
+    }
+    invalidate()
+    const first=selected
+    await load(first)
+    if(!disposed) portraits.forEach((_,i)=>{ if(i!==first) void load(i) })
+  }
+  void installPedestals().catch(()=>{
+    if(disposed) return
+    statuses.fill('failed')
+    report('failed')
   })
+  const stop=()=>keys.clear()
+  window.addEventListener('blur',stop)
   return {
     pick(x:number,y:number) {
       const rect=canvas.getBoundingClientRect()
       const ray=new Raycaster()
       ray.setFromCamera(new Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera)
-      const hit=ray.intersectObjects(statues.filter((m):m is Mesh => !!m),false)[0]
-      return hit ? statues.findIndex(mesh=>mesh===hit.object) : -1
+      const hit=ray.intersectObjects(pickable,false)[0]
+      return hit ? exhibits.findIndex(exhibit=>exhibit===hit.object.parent) : -1
     },
     select(i:number,mode:View) {
-      const prev=statues[selected]
-      if(prev) prev.rotation.y=portraits[selected].yaw
+      keys.clear()
+      velocity.setScalar(0)
+      transition=reduced.matches?0:performance.now()
+      start.position.copy(camera.position)
+      start.quaternion.copy(camera.quaternion)
+      walking=false
       selected=i
       view=mode
       angle=pitch=0
@@ -212,23 +307,37 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
       pose()
     },
     rotate(dx:number,dy:number) {
-      angle+=dx
-      pitch=Math.max(-.95,Math.min(1.45,pitch+dy))
-      const mesh=statues[selected]
-      if(mesh) mesh.rotation.y=portraits[selected].yaw+angle
-      pose(true)
+      if(view==='Hall') {
+        walking=true
+        angle+=dx
+        pitch=Math.max(-1.2,Math.min(1.2,pitch+dy))
+      } else {
+        const limit=portraits[selected].x ? 1.28 : .95
+        angle=Math.max(-limit,Math.min(limit,angle-dx))
+        pitch=Math.max(-1,Math.min(1.35,pitch+dy))
+      }
+      pose()
     },
+    move(key:string,pressed:boolean) {
+      if(view!=='Hall') return
+      if(pressed) {
+        transition=0
+        walking=true
+        keys.add(key)
+        invalidate()
+      } else keys.delete(key)
+    },
+    stop,
     dispose() {
+      window.removeEventListener('blur',stop)
       disposed=true
       abort.abort()
       size.disconnect()
       cancelAnimationFrame(frame)
-      scene.traverse(obj=>{if(obj instanceof Mesh) obj.geometry.dispose()})
-      for(const material of [stone,dark,bronze,marble,light,tile,halo,shade]) material.dispose()
-      for(const material of plaques) {
-        material.map?.dispose()
-        material.dispose()
-      }
+      const geometries=new Set<Mesh['geometry']>()
+      scene.traverse(obj=>{if(obj instanceof Mesh) geometries.add(obj.geometry)})
+      geometries.forEach(geometry=>geometry.dispose())
+      for(const material of [stone,dark,bronze,printMaterial,light,tile,halo,shade]) material.dispose()
       glow.dispose()
       renderer.dispose()
     },
