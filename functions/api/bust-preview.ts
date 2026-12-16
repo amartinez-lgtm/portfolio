@@ -2,10 +2,13 @@
 interface Statement {
   bind(...values:(string|number)[]):Statement
   run():Promise<{meta:{changes:number}}>
-  first():Promise<{task:string}|null>
+  first():Promise<{task?:string; visitor?:string; digest?:string}|null>
 }
 interface Env {
   TRIPO_API_KEY?:string
+  BUST_IDENTITY?:string
+  RESEND_API_KEY?:string
+  RESEND_FROM?:string
   BUST_DAILY_LIMIT?:string
   BUST_PER_IP_LIMIT?:string
   BUST_DB?:{prepare(sql:string):Statement}
@@ -13,16 +16,19 @@ interface Env {
 type Context={request:Request; env:Env}
 function limits(env:Env) {
   const all=Number(env.BUST_DAILY_LIMIT), perIP=Number(env.BUST_PER_IP_LIMIT)
+  const byEmail=env.BUST_IDENTITY==='email'
+  if(byEmail && (!env.RESEND_API_KEY || !env.RESEND_FROM)) return
   if(env.TRIPO_API_KEY && env.BUST_DB && Number.isSafeInteger(all) && all>0 &&
       Number.isSafeInteger(perIP) && perIP>0 && perIP<=all) {
-    return {all,perIP,db:env.BUST_DB,key:env.TRIPO_API_KEY}
+    return {all,perIP,byEmail,db:env.BUST_DB,key:env.TRIPO_API_KEY}
   }
 }
 function reply(body:object,status=200) {
   return Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 }
 export function onRequestGet({env}:Context) {
-  return reply({enabled:!!limits(env)})
+  const settings=limits(env)
+  return reply(settings ? {enabled:true,verifyEmail:settings.byEmail} : {enabled:false})
 }
 async function tripo(key:string,path:string,body?:FormData|string) {
   const headers=new Headers({Authorization:'Bearer '+key})
@@ -50,7 +56,35 @@ export async function onRequestPost({request,env}:Context) {
   const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10)
   try {
     if(type==='application/json') {
-      const {ticket}=await request.json()
+      const {ticket,email}=await request.json()
+      if(settings.byEmail && typeof email==='string') {
+        const address=email.trim().toLowerCase()
+        const ip=request.headers.get('cf-connecting-ip')
+        if(!ip || address.length>254 || !/^[a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(address)) return fail(400)
+        const visitor=await hash(key+'|'+day+'|email|'+address)
+        const sender=await hash(key+'|'+day+'|ip|'+ip)
+        const challenge=crypto.randomUUID()
+        const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
+        const digest=await hash(key+'|'+challenge+'|'+pin)
+        const now=Date.now()
+        await db.prepare('DELETE FROM bust_codes WHERE created<?').bind(now-86400000).run()
+        const issued=await db.prepare(`INSERT INTO bust_codes(id,visitor,sender,digest,created)
+          SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM bust_codes WHERE visitor=? AND created>?)
+          AND (SELECT count(*) FROM bust_codes WHERE visitor=?)<4
+          AND (SELECT count(*) FROM bust_codes WHERE sender=?)<12
+          AND (SELECT count(*) FROM bust_codes)<?
+          AND NOT EXISTS (SELECT 1 FROM bust_previews WHERE visitor=?)
+          AND (SELECT count(*) FROM bust_previews WHERE day=?)<?`)
+          .bind(challenge,visitor,sender,digest,now,visitor,now-60000,visitor,sender,all*5,visitor,day,all).run()
+        if(!issued.meta.changes) return fail(429)
+        const mail=await fetch('https://api.resend.com/emails',{
+          method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({from:env.RESEND_FROM,to:[address],subject:'Your Leva LLC portrait preview code',
+            text:'Your verification code is '+pin+'. It expires in 10 minutes. If you did not request a preview, ignore this email.'}),
+          signal:AbortSignal.timeout(12000)
+        })
+        return mail.ok ? reply({challenge}) : fail(502)
+      }
       if(typeof ticket!=='string' || !/^[0-9a-f-]{36}$/.test(ticket)) return fail(400)
       const row=await db.prepare('SELECT task FROM bust_previews WHERE ticket=? AND day>=?')
         .bind(await hash(ticket),yesterday).first()
@@ -75,13 +109,24 @@ export async function onRequestPost({request,env}:Context) {
        bytes.at(-2)!==255 || bytes.at(-1)!==217) return fail(400)
     const ticket=crypto.randomUUID()
     const id=await hash(ticket)
-    const visitor=await hash(key+'|'+day+'|'+ip)
+    let visitor=await hash(key+'|'+day+'|'+ip)
+    if(settings.byEmail) {
+      const challenge=request.headers.get('x-challenge')
+      const code=request.headers.get('x-code')
+      if(!challenge || !code || !/^[0-9a-f-]{36}$/.test(challenge) || !/^\d{6}$/.test(code)) return fail(403)
+      const digest=await hash(key+'|'+challenge+'|'+code)
+      const cutoff=Math.max(Date.parse(day),Date.now()-600000)
+      const row=await db.prepare(`UPDATE bust_codes SET tries=tries+1
+        WHERE id=? AND created>=? AND tries<5 RETURNING visitor,digest`).bind(challenge,cutoff).first()
+      if(!row?.visitor || row.digest!==digest) return fail(403)
+      visitor=row.visitor
+    }
     await db.prepare('DELETE FROM bust_previews WHERE day<?').bind(yesterday).run()
     // Reserve atomically before any billable work. Failed attempts still count.
     const reservation=await db.prepare(`INSERT INTO bust_previews(ticket,day,visitor)
       SELECT ?,?,? WHERE (SELECT count(*) FROM bust_previews WHERE day=?) < ?
       AND (SELECT count(*) FROM bust_previews WHERE day=? AND visitor=?) < ?`)
-      .bind(id,day,visitor,day,all,day,visitor,perIP).run()
+      .bind(id,day,visitor,day,all,day,visitor,settings.byEmail?1:perIP).run()
     if(!reservation.meta.changes) return fail(429)
     const form=new FormData()
     form.append('file',new Blob([bytes],{type:'image/jpeg'}),'portrait.jpg')

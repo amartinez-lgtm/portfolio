@@ -49,7 +49,7 @@ try {
     assert.equal(await page.getByRole("status").count(), 0)
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({state:'hidden'})
-    assert.equal(new URL(page.url()).pathname,'/busts/')
+    await page.waitForURL('**/busts/')
     await page.goto('/busts/#generate')
     await page.waitForURL('**/create')
     await page.goto('/quote')

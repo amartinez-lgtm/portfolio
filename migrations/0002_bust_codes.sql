@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS bust_codes (
+  id TEXT PRIMARY KEY,
+  visitor TEXT NOT NULL,
+  sender TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0
+);

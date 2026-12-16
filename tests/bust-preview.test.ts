@@ -15,6 +15,7 @@ function request(ip='203.0.113.5',consent='yes',ticket?:string) {
 function fixture() {
   const db=new DatabaseSync(':memory:')
   db.exec(readFileSync(new URL('../migrations/0001_bust_previews.sql',import.meta.url),'utf8'))
+  db.exec(readFileSync(new URL('../migrations/0002_bust_codes.sql',import.meta.url),'utf8'))
   const BUST_DB={prepare(sql:string){
     const statement=db.prepare(sql)
     return {bind(...args:(number|string)[]){
@@ -63,4 +64,33 @@ test('consent, atomic budgets, private progress and result lookup',async t=>{
   assert.equal((await post(request('203.0.113.6'))).status,202)
   assert.equal((await post(request('203.0.113.7'))).status,429)
   assert.equal(calls,6)
+})
+
+test('verified email quota survives a change of network',async t=>{
+  const env={...fixture(),BUST_IDENTITY:'email',RESEND_API_KEY:'fake',RESEND_FROM:'test@example.org'}
+  const post=(request:Request)=>onRequestPost({request,env})
+  let pin=''
+  t.mock.method(globalThis,'fetch',async(url:string,init:RequestInit)=>{
+    if(url.endsWith('/emails')) {
+      pin=JSON.parse(String(init.body)).text.match(/\d{6}/)[0]
+      return Response.json({id:'sent'})
+    }
+    return Response.json(url.endsWith('/files')?{file_token:'test'}:{task_id:'test-id'})
+  })
+  const send=()=>post(new Request(origin+'/api/bust-preview',{method:'POST',
+    headers:{origin,'content-type':'application/json','cf-connecting-ip':'203.0.113.5'},
+    body:JSON.stringify({email:'Visitor@Example.org'})}))
+  const {challenge}=await (await send()).json()
+  assert.equal(pin.length,6)
+  assert.equal((await send()).status,429)
+  const submit=(ip:string,code:string)=>{
+    const r=request(ip)
+    r.headers.set('x-code',code)
+    r.headers.set('x-challenge',challenge)
+    return post(r)
+  }
+  assert.equal((await post(request())).status,403)
+  assert.equal((await submit('203.0.113.5',pin==='000000'?'111111':'000000')).status,403)
+  assert.equal((await submit('203.0.113.5',pin)).status,202)
+  assert.equal((await submit('203.0.113.6',pin)).status,429)
 })
