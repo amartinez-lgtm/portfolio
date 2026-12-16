@@ -5,6 +5,7 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
+import { tourPath, openingSeconds, portraitSeconds } from './tourPath'
 import { galleryPieces } from '../data/gallery'
 
 // Front angles are calibrated for each scan's own coordinate system.
@@ -15,7 +16,7 @@ export const portraits = [
 ].flatMap(({id,yaw,x,z}) => {
   const piece = galleryPieces.find(p => p.id === id && !p.nsfw && p.status === 'available')
   const url = id==='nana' ? '/gallery/nana-portrait.glb' : piece?.model3d?.parts[0]?.url
-  return piece && url ? [{ id, title:piece.title, url, yaw, x, z, facing:-Math.sign(x)*1.14 }] : []
+  return piece && url ? [{ id, title:piece.title, photos:piece.images ?? (piece.image ? [piece.image] : []), url, yaw, x, z, facing:-Math.sign(x)*1.14 }] : []
 })
 
 type Status = 'loading' | 'ready' | 'failed'
@@ -123,10 +124,10 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
   let last=0
   let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
   let covered=false
-  let elapsed=-7
+  let elapsed=-openingSeconds
   let transition=0
   const start=new PerspectiveCamera()
-  const next=new PerspectiveCamera()
+  const aim=new Vector3()
   const pickable: Mesh[] = []
   const scale=2.65/928.4
   const heights=portraits.map(()=>.96)
@@ -134,52 +135,20 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
   const abort = new AbortController()
 
   const smooth=(v:number)=>v*v*(3-2*v)
-  const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+  let route=order
+  function makePath() {
+    return tourPath(route.map(i=>({...portraits[i],height:heights[i]})),camera.aspect)
+  }
+  let path=makePath()
   function neighbor(delta:number) {
     const ready=order.filter(i=>statuses[i]==='ready')
     return ready[(ready.indexOf(selected)+delta+ready.length)%ready.length] ?? selected
   }
-
-  // All travel between exhibits starts and ends in the unobstructed center aisle.
-  function aisle(cam:PerspectiveCamera,i:number) {
-    const item=portraits[i]
-    cam.position.set(0,2.05,item.z+(item.x?2.85:3.9))
-    cam.lookAt(item.x,2.05,item.z)
-  }
-  function blend(from:PerspectiveCamera,to:PerspectiveCamera,t:number) {
-    camera.position.lerpVectors(from.position,to.position,t)
-    camera.quaternion.slerpQuaternions(from.quaternion,to.quaternion,t)
-  }
   function compose() {
-    const item=portraits[selected]
-    const h=heights[selected]
-    const narrow=Math.max(0,Math.min(1,(1.25-camera.aspect)/.75))
-    camera.fov=49+17*narrow
+    camera.fov=path.fov
     camera.updateProjectionMatrix()
-    if(elapsed<0) {
-      const t=smooth(1+elapsed/7)
-      const halfWidth=camera.aspect*Math.tan(camera.fov*Math.PI/360)
-      const entrance=2+Math.max(4,Math.min(8.8,3.76/halfWidth))
-      camera.position.set(0,2.12-.07*t,mix(entrance,-2.6,t))
-      camera.lookAt(0,2.05,-6.5)
-    } else if(elapsed>=16) {
-      aisle(camera,selected)
-      aisle(next,neighbor(1))
-      blend(camera,next,smooth((elapsed-16)/4))
-    } else {
-      // Rise from the full column, sweep across the face, then ease back out.
-      const approach=smooth(Math.min(1,elapsed/3.5,(16-elapsed)/3.5))
-      const sweep=smooth(Math.max(0,Math.min(1,(elapsed-3)/10)))
-      const yaw=item.facing+mix(-.88,.88,sweep)
-      const distance=h*(1.84-.43*Math.sin(sweep*Math.PI))*(1+.35*narrow)
-      aisle(camera,selected)
-      camera.position.lerp(next.position.set(
-        item.x+Math.sin(yaw)*distance,
-        2.65+h*(.48+.4*sweep),
-        item.z+Math.cos(yaw)*distance
-      ),approach)
-      camera.lookAt(item.x,mix(2.05,2.65+h*.57,approach*(2-approach)),item.z)
-    }
+    path.sample(route.indexOf(selected),elapsed,camera.position,aim)
+    camera.lookAt(aim)
     if(transition>0) {
       const t=smooth(transition/1.5)
       camera.position.lerp(start.position,t)
@@ -199,9 +168,9 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
     else if(touring) {
       const intro=elapsed<0
       elapsed+=dt
-      if(elapsed>=20) {
+      if(elapsed>=portraitSeconds) {
         selected=neighbor(1)
-        elapsed-=20
+        elapsed-=portraitSeconds
         notify()
       } else if(intro && elapsed>=0) notify()
     }
@@ -218,8 +187,8 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
     start.position.copy(camera.position)
     start.quaternion.copy(camera.quaternion)
     transition=matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.5
-    selected=i<0?order[0]:i
-    elapsed=i<0 ? -7 : playing ? 4 : 8
+    selected=i<0 ? (route.find(j=>statuses[j]==='ready') ?? route[0]) : i
+    elapsed=i<0 ? -openingSeconds : playing ? 3 : portraitSeconds/2
     notify()
     invalidate()
   }
@@ -228,6 +197,7 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
     if(!w || !h) return
     renderer.setSize(w,h,false)
     camera.aspect=w/h
+    path=makePath()
     invalidate()
   }
   function visibility() {
@@ -284,7 +254,10 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
       if(disposed) return
       statuses[i]='failed'
     }
-    if(statuses[selected]==='failed' && statuses.includes('ready')) {
+    const ready=order.filter(j=>statuses[j]==='ready')
+    if(ready.length && !statuses.includes('loading')) route=ready
+    path=makePath()
+    if(statuses[selected]==='failed' && ready.length) {
       selected=neighbor(1)
       elapsed=0
     }
@@ -319,6 +292,15 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
       const hit=ray.intersectObjects(pickable,false)[0]
       const i=hit ? exhibits.findIndex(exhibit=>exhibit===hit.object.parent) : -1
       return statuses[i]==='ready' ? i : -1
+    },
+    portraitStill() {
+      const front=camera.clone()
+      path.sample(route.indexOf(selected),portraitSeconds/2,front.position,aim)
+      front.lookAt(aim)
+      renderer.render(scene,front)
+      const image=canvas.toDataURL('image/jpeg',.92)
+      renderer.render(scene,camera)
+      return image
     },
     jump,
     step(delta:number) { jump(neighbor(delta)) },

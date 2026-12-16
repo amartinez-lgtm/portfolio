@@ -28,7 +28,7 @@ try {
     await tourButton('Next portrait').click()
     await tourButton('Return to entrance').click()
     await hall.getByText('Portrait Hall').waitFor()
-    await hall.getByRole('link',{name:'Request a bust'}).click()
+    await hall.getByRole('link',{name:'Start your bust journey'}).click()
     await page.getByRole('dialog').waitFor()
     await page.getByRole('combobox').selectOption({label:'3D scan'})
     await page.getByLabel('Tell me about the piece').fill('Gift & display')
