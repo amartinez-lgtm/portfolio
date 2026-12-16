@@ -218,7 +218,7 @@ export default function GalleryPage() {
             Portrait busts from a scan or photos, custom figures, one-off sculptural work —
             commissions are open. Each piece is handled personally by Avelino Martinez.
           </p>
-          <a className="gl-btn gl-btn--primary" href="/busts/#commission">Commission a portrait bust</a>
+          <a className="gl-btn gl-btn--primary" href="/quote">Commission a portrait bust</a>
           <button className="gl-btn gl-btn--ghost" onClick={() => handleCommissionEmail()}>Other sculpture inquiries</button>
         </div>
         </div>

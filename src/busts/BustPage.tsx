@@ -4,6 +4,12 @@ import PortraitHall from './PortraitHall'
 import { profile } from '../data/profile'
 import './BustPage.css'
 
+function journeyRoute() {
+  if(location.hash==='#generate') return '/create'
+  if(location.hash==='#commission') return '/quote'
+  return location.pathname.replace(/\/$/,'')
+}
+
 export default function BustPage() {
   const [reference, setReference] = useState('Photos')
   const [notes, setNotes] = useState('')
@@ -13,12 +19,21 @@ export default function BustPage() {
     if (draft) draftRef.current?.focus()
   }, [draft])
   const dialog=useRef<HTMLDialogElement>(null)
-  const [step,setStep]=useState(location.hash)
-  const open=step==='#commission' || step==='#generate'
+  const [step,setStep]=useState(journeyRoute)
+  const open=step==='/quote' || step==='/create'
   useEffect(()=>{
-    const update=()=>setStep(location.hash)
+    const update=()=>{
+      const route=journeyRoute()
+      if(route==='/create' || route==='/quote') history.replaceState(null,'',route+location.search)
+      setStep(route)
+    }
+    update()
+    window.addEventListener('popstate',update)
     window.addEventListener('hashchange',update)
-    return ()=>window.removeEventListener('hashchange',update)
+    return ()=>{
+      window.removeEventListener('popstate',update)
+      window.removeEventListener('hashchange',update)
+    }
   },[])
   useEffect(()=>{
     if(open) dialog.current?.showModal()
@@ -34,17 +49,17 @@ export default function BustPage() {
       <PortraitHall covered={open} />
       <dialog ref={dialog} aria-label="Custom portrait busts" onClose={()=>{
         setStep('')
-        if(['#commission','#generate'].includes(location.hash)) history.replaceState(null,'',location.pathname+location.search)
+        if(open) history.replaceState(null,'','/busts/'+location.search)
       }}>
       <button className="close-quote" onClick={()=>dialog.current?.close()}>× Close</button>
-      {step==='#generate' ? <BustJourney quote={preview=>{
+      {step==='/create' ? <BustJourney quote={preview=>{
         if(preview) {
           setReference('Photos')
           setDraft('')
           if(!notes) setNotes('I liked my Tripo AI preview and would like to discuss a printed bust.')
         }
-        history.replaceState(null,'','#commission')
-        setStep('#commission')
+        history.replaceState(null,'','/quote'+location.search)
+        setStep('/quote')
         dialog.current?.scrollTo(0,0)
       }}/> : <section id="commission" className="commission">
         <div>

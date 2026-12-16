@@ -1,6 +1,8 @@
 https://portfolio-4n2.pages.dev/* https://levallc.com/:splat 301
 /token /token/index.html 200
 /store /store/index.html 200
+/create /busts/ 200
+/quote /busts/ 200
 /busts /busts/index.html 200
 /gallery /gallery/index.html 200
 /wholesale /wholesale/index.html 200

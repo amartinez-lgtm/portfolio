@@ -69,7 +69,7 @@ export default function PortraitHall({covered=false}:{covered?:boolean}) {
       <a href="/store/">← Store</a>
       <a href="/gallery/#grid">Grid</a>
     </nav>
-    <a className="hall-journey" href="/busts/#generate">Start your bust journey <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a className="hall-journey" href="/create">Start your bust journey <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     {closeUp && piece?.photos[0] && !missing.includes(piece.photos[0]) &&
       <button className="print-peek" key={piece.id} onClick={()=>inspect(index)}>
         <img src={piece.photos[0]} alt={piece.title+' finished print'}

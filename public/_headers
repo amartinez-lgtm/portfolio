@@ -19,6 +19,10 @@
   Cache-Control: no-store
 /store/
   Cache-Control: no-store
+/create
+  Cache-Control: no-store
+/quote
+  Cache-Control: no-store
 /busts
   Cache-Control: no-store
 /busts/
