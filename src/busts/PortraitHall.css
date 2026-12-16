@@ -21,28 +21,37 @@
 }
 @media(max-width:480px) { .hall a { font-size:13px; padding:0 12px } }
 @media(prefers-reduced-motion:reduce) { .hall *,.hall:after { transition:none } }
-.hall .hall-journey,.hall .hall-compare {
-  position:absolute; z-index:2; right:3%; top:max(16px,env(safe-area-inset-top));
-  font:500 14px var(--font-sans); padding:0 17px; width:auto; height:44px;
-  backdrop-filter:blur(12px);
-}
 .hall .hall-journey {
-  background:#f4dfbc; color:#241a11; font-weight:650; gap:9px;
-  animation:journey-light 6s ease-in-out infinite;
+  position:absolute; z-index:2; right:3%; top:max(16px,env(safe-area-inset-top)); overflow:hidden;
+  font:700 clamp(15px,1.3vw,19px) var(--font-sans); padding:0 25px; min-height:58px; gap:12px;
+  background:linear-gradient(110deg,#fff4d6,#f6c679); color:#271a0b; border-color:#fff4d6;
+  box-shadow:0 6px 28px #0006; animation:journey-light 3.8s ease-in-out infinite;
 }
-.hall .hall-journey svg { width:15px; height:15px; animation:journey-arrow 6s ease-in-out infinite }
-@keyframes journey-light { 65%,100% { box-shadow:0 0 0 0 #f4dfbc00 } 80% { box-shadow:0 0 0 6px #f4dfbc33 } }
-@keyframes journey-arrow { 65%,100% { transform:none } 80% { transform:translate(2px,-2px) } }
-.hall .hall-compare { top:calc(max(16px,env(safe-area-inset-top)) + 54px); background:#121115ce }
+.hall .hall-journey:after { content:''; position:absolute; inset:0; transform:translateX(-110%); background:linear-gradient(110deg,transparent 26%,#ffffffe0,transparent 74%); animation:journey-shine 4.8s infinite }
+.hall .hall-journey:hover { background:#fff2cf }
+.hall .hall-journey svg { width:19px; height:19px; animation:journey-arrow 3.8s ease-in-out infinite }
+@keyframes journey-light { 50% { box-shadow:0 0 0 6px #ffd28e38,0 0 32px #ffbb5b88 } }
+@keyframes journey-shine { 35%,100% { transform:translateX(110%) } }
+@keyframes journey-arrow { 50% { transform:translate(3px,-3px) } }
+.hall .print-peek { position:absolute; z-index:1; right:4%; top:28%; width:min(23vw,330px); height:auto; padding:6px; display:grid; background:#17141aed; border-radius:17px; animation:print-in .5s ease-out }
+.print-peek img { width:100%; max-height:41dvh; border-radius:12px; object-fit:contain }
+.print-peek span { padding:10px 0 5px; font:500 14px var(--font-sans) }
+@keyframes print-in { from { opacity:0; transform:translateX(20px) scale(.93) } }
+.hall .inspect-link,.hall .return-tour { padding:0 14px; width:auto; font:500 14px var(--font-sans) }
+.hall .return-tour { display:flex; margin-left:auto }
 .print-dialog { margin:auto; background:#131217; color:#f6ead6; text-align:center; border:1px solid #ffe3bb3d; border-radius:20px; width:min(94vw,1120px); padding:16px }
 .print-dialog::backdrop { background:#070509c9 }
-.print-dialog button:first-child { display:flex; margin-left:auto }
 .print-dialog [aria-pressed=true] { color:#211a12; background:#f4dfbc }
-.print-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 }
-.print-pair img { display:block; width:100%; height:min(60dvh,52vw); object-fit:contain; background:#0a090e; border-radius:10px; margin-bottom:10px }
-@media(max-width:560px) {
-  .hall .hall-journey,.hall .hall-compare,.hall nav a { font-size:12px; padding:0 10px; gap:3px }
-  .print-pair { grid-template-columns:1fr }
-  .print-pair img { height:30dvh }
+.print-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px; margin:12px 0 }
+.print-pair img { display:block; width:100%; height:49dvh; object-fit:contain; border-radius:10px; margin-bottom:10px }
+@media(max-width:760px) {
+  .hall .print-peek { top:85px; width:26vw }
+  .print-peek img { max-height:15dvh }
+  .print-peek span { font-size:11px }
+  .print-pair:has(figure) .spin-view,.print-pair img { height:30dvh }
+  .hall .hall-journey { font-size:13px; min-height:49px; padding:0 12px; gap:4px }
+  .hall nav a { font-size:12px; padding:0 9px }
+  .hall .hall-journey svg { width:14px }
 }
-@media(prefers-reduced-motion:reduce) { .hall .hall-journey,.hall .hall-journey svg { animation:none } }
+@media(max-width:350px) { .hall .hall-journey { font-size:12px; padding:0 8px } }
+@media(prefers-reduced-motion:reduce) { .hall .hall-journey,.hall .hall-journey:after,.hall .hall-journey svg,.hall .print-peek { animation:none } }

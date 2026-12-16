@@ -34,7 +34,7 @@ function glowTexture() {
   return new CanvasTexture(canvas)
 }
 
-export function createHall(canvas: HTMLCanvasElement, report: (status:Status,index:number,playing:boolean) => void) {
+export function createHall(canvas: HTMLCanvasElement, report: (status:Status,index:number,playing:boolean,close:boolean) => void) {
   const renderer = new WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'})
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
   renderer.setClearColor(0x12121a)
@@ -155,8 +155,10 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
       camera.quaternion.slerp(start.quaternion,t)
     }
   }
+  let close=false
   function notify() {
-    report(statuses[selected],elapsed<0 ? -1 : selected,playing)
+    close=elapsed>=2 && elapsed<=portraitSeconds-2
+    report(statuses[selected],elapsed<0 ? -1 : selected,playing,close)
   }
   function draw(now:number) {
     frame=0
@@ -172,7 +174,7 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
         selected=neighbor(1)
         elapsed-=portraitSeconds
         notify()
-      } else if(intro && elapsed>=0) notify()
+      } else if((intro && elapsed>=0) || close!==(elapsed>=2 && elapsed<=portraitSeconds-2)) notify()
     }
     compose()
     renderer.render(scene,camera)
@@ -292,15 +294,6 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status,ind
       const hit=ray.intersectObjects(pickable,false)[0]
       const i=hit ? exhibits.findIndex(exhibit=>exhibit===hit.object.parent) : -1
       return statuses[i]==='ready' ? i : -1
-    },
-    portraitStill() {
-      const front=camera.clone()
-      path.sample(route.indexOf(selected),portraitSeconds/2,front.position,aim)
-      front.lookAt(aim)
-      renderer.render(scene,front)
-      const image=canvas.toDataURL('image/jpeg',.92)
-      renderer.render(scene,camera)
-      return image
     },
     jump,
     step(delta:number) { jump(neighbor(delta)) },

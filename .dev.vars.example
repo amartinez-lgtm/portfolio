@@ -2,3 +2,8 @@
 # .dev.vars is gitignored — never commit real values.
 WHOLESALE_WEBHOOK_URL="http://localhost:4191/exec"
 WHOLESALE_WEBHOOK_SECRET="test-secret-123"
+
+# Optional Tripo previews. Also requires BUST_DB (D1) and the migration.
+TRIPO_API_KEY=
+BUST_DAILY_LIMIT=
+BUST_PER_IP_LIMIT=

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import BustJourney from './BustJourney'
 import PortraitHall from './PortraitHall'
 import { profile } from '../data/profile'
 import './BustPage.css'
@@ -12,9 +13,10 @@ export default function BustPage() {
     if (draft) draftRef.current?.focus()
   }, [draft])
   const dialog=useRef<HTMLDialogElement>(null)
-  const [open,setOpen]=useState(location.hash==='#commission')
+  const [step,setStep]=useState(location.hash)
+  const open=step==='#commission' || step==='#generate'
   useEffect(()=>{
-    const update=()=>setOpen(location.hash==='#commission')
+    const update=()=>setStep(location.hash)
     window.addEventListener('hashchange',update)
     return ()=>window.removeEventListener('hashchange',update)
   },[])
@@ -31,11 +33,20 @@ export default function BustPage() {
     <main>
       <PortraitHall covered={open} />
       <dialog ref={dialog} aria-label="Custom portrait busts" onClose={()=>{
-        setOpen(false)
-        if(location.hash==='#commission') history.replaceState(null,'',location.pathname+location.search)
+        setStep('')
+        if(['#commission','#generate'].includes(location.hash)) history.replaceState(null,'',location.pathname+location.search)
       }}>
       <button className="close-quote" onClick={()=>dialog.current?.close()}>× Close</button>
-      <section id="commission" className="commission">
+      {step==='#generate' ? <BustJourney quote={preview=>{
+        if(preview) {
+          setReference('Photos')
+          setDraft('')
+          if(!notes) setNotes('I liked my Tripo AI preview and would like to discuss a printed bust.')
+        }
+        history.replaceState(null,'','#commission')
+        setStep('#commission')
+        dialog.current?.scrollTo(0,0)
+      }}/> : <section id="commission" className="commission">
         <div>
           <p className="bust-label">XYZ / Made to order</p>
           <h1>Custom portrait busts</h1>
@@ -65,7 +76,7 @@ export default function BustPage() {
             <a href={`mailto:${profile.email}?subject=Custom%20portrait%20bust&body=${encodeURIComponent(draft)}`}>Open email app →</a>
           </div>}
         </div>
-      </section>
+      </section>}
       </dialog>
     </main>
   </div>

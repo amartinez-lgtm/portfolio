@@ -1,0 +1,22 @@
+.journey { width:min(840px,96%); margin:0 auto 28px }
+.journey h1 { font-size:clamp(36px,5vw,64px) }
+.journey p { margin:14px 0 }
+.journey button { font:600 15px var(--font-sans); padding:14px 18px; margin:8px 6px 0 0; background:none; color:#f6d9ab; border-radius:30px; cursor:pointer; border:1px solid #f6d9ab50 }
+.journey .generate { background:#f6d9ab; color:#231a0e }
+.journey button:disabled { cursor:default; opacity:.5 }
+.journey-message,.journey-input { padding:22px; background:#211e1c; border:1px solid #f6d9ab38; border-radius:16px }
+.journey-input { display:flex; align-items:center; gap:24px }
+.journey-input img { width:30%; max-height:270px; object-fit:contain; border-radius:12px }
+.journey-input>div { min-width:0; flex:1 }
+.journey-input label { margin:0 0 14px; line-height:1.5 }
+.journey-input input[type=file] { display:block; width:100%; margin-top:10px }
+.journey-input input::file-selector-button { background:#eee4d9; color:#151419; border:0; border-radius:8px; padding:12px; cursor:pointer }
+.journey-input .permission { display:flex; align-items:start; gap:12px; font-size:14px; color:#d3ccc4 }
+.permission input { width:18px; height:18px; flex-shrink:0; accent-color:#e4bf8c }
+.journey progress { display:block; width:100%; margin-block:14px; accent-color:#f6d9ab }
+.journey-example { margin-top:24px }
+.journey-example summary { cursor:pointer }
+@media(max-width:620px) {
+  .journey-input { display:block; padding:15px }
+  .journey-input img { width:100%; max-height:180px; margin-bottom:12px }
+}
