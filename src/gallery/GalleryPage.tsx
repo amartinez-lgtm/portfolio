@@ -188,6 +188,8 @@ export default function GalleryPage() {
     setPendingConfirm(null)
   }
 
+  if(!grid) return <main><PortraitHall /></main>
+
   return (
     <div className="gl">
       <ShopHeader current="gallery" />
@@ -198,9 +200,8 @@ export default function GalleryPage() {
           <a href="#hall" aria-current={!grid?'page':undefined}>3D Hall</a>
           <a href="#grid" aria-current={grid?'page':undefined}>Grid</a>
         </div>
-        {!grid && <PortraitHall />}
         <div className="gl-main">
-        {grid && <div className="gl-grid">
+        <div className="gl-grid">
           {galleryPieces.map((piece) => (
             <PieceCard
               key={piece.id}
@@ -209,7 +210,7 @@ export default function GalleryPage() {
               onOpen={() => openPiece(piece)}
             />
           ))}
-        </div>}
+        </div>
 
         <div className="gl-commission">
           <p className="gl-commission__title">Want a piece of your own?</p>

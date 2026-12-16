@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import ShopHeader from '../store/ShopHeader'
 import PortraitHall from './PortraitHall'
 import { profile } from '../data/profile'
 import './BustPage.css'
@@ -12,21 +11,35 @@ export default function BustPage() {
   useEffect(() => {
     if (draft) draftRef.current?.focus()
   }, [draft])
-  useEffect(() => { if(location.hash === "#commission") document.getElementById("commission")?.scrollIntoView() }, [])
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [open,setOpen]=useState(location.hash==='#commission')
+  useEffect(()=>{
+    const update=()=>setOpen(location.hash==='#commission')
+    window.addEventListener('hashchange',update)
+    return ()=>window.removeEventListener('hashchange',update)
+  },[])
+  useEffect(()=>{
+    if(open) dialog.current?.showModal()
+    else dialog.current?.close()
+  },[open])
   const message = [
     'Hi Avelino,', '', 'I’d like a quote for a custom portrait bust.',
     'Reference: ' + reference, notes.trim(), '', 'What would you need from me to get started?',
   ].join('\n')
 
   return <div className="busts">
-    <ShopHeader current="busts" />
     <main>
-      <PortraitHall />
+      <PortraitHall covered={open} />
+      <dialog ref={dialog} aria-label="Custom portrait busts" onClose={()=>{
+        setOpen(false)
+        if(location.hash==='#commission') history.replaceState(null,'',location.pathname+location.search)
+      }}>
+      <button className="close-quote" onClick={()=>dialog.current?.close()}>× Close</button>
       <section id="commission" className="commission">
         <div>
           <p className="bust-label">XYZ / Made to order</p>
           <h1>Custom portrait busts</h1>
-          <p>I turn photographs or a 3D scan into a printed sculpture. Tell me who you’d like to capture and where the piece will live. I’ll follow up about reference images, size, timing and a quote.</p>
+          <p>I turn photographs or a 3D scan into a printed sculpture. Tell me who you’d like to capture and where the piece will live. The tour shows approximate scale and finish. I’ll confirm size, timing and a quote with you.</p>
           <a href="/gallery/#grid">Explore the full gallery →</a>
         </div>
         <div>
@@ -53,6 +66,7 @@ export default function BustPage() {
           </div>}
         </div>
       </section>
+      </dialog>
     </main>
   </div>
 }

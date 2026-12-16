@@ -3,7 +3,7 @@ body { background:#0b0b0d; color:#f5f1e9 }
   width:min(1152px,90%); margin:auto; padding:clamp(36px,6vw,88px) 0;
   display:grid; grid-template-columns:1.2fr 1fr; gap:6%; align-items:start;
 }
-.busts main a { color:#f6d6ae; text-decoration:underline; text-underline-offset:4px }
+.busts dialog a { color:#f6d6ae; text-decoration:underline; text-underline-offset:4px }
 .busts h1 { font:normal clamp(48px,5.3vw,80px)/1 Georgia,serif; letter-spacing:-.05em; margin:16px 0 24px }
 .busts p { color:#bbb7b3; line-height:1.6 }
 .busts .bust-label { color:#e7c59c; font:12px var(--font-mono); letter-spacing:.15em; text-transform:uppercase }
@@ -21,3 +21,7 @@ body { background:#0b0b0d; color:#f5f1e9 }
 }
 .commission a { display:inline-block; margin-top:20px }
 .commission label:first-child { margin-top:0 }
+.busts dialog { margin:auto; background:#121114; color:#fff5e4; width:min(1100px,94vw); max-height:90dvh; border:1px solid #fff3; border-radius:22px; padding:18px }
+.busts dialog::backdrop { background:#040308ac; backdrop-filter:blur(8px) }
+.busts .close-quote { display:block; margin-left:auto; color:inherit; font:inherit; border:none; background:transparent; cursor:pointer; padding:12px }
+.busts .commission { padding:16px 0 40px }

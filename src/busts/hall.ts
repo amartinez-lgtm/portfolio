@@ -18,7 +18,6 @@ export const portraits = [
   return piece && url ? [{ id, title:piece.title, url, yaw, x, z, facing:-Math.sign(x)*1.14 }] : []
 })
 
-export type View = 'Hall' | 'Portrait' | 'Detail'
 type Status = 'loading' | 'ready' | 'failed'
 
 function glowTexture() {
@@ -34,7 +33,7 @@ function glowTexture() {
   return new CanvasTexture(canvas)
 }
 
-export function createHall(canvas: HTMLCanvasElement, report: (status:Status) => void) {
+export function createHall(canvas: HTMLCanvasElement, report: (status:Status,index:number,playing:boolean) => void) {
   const renderer = new WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'})
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
   renderer.setClearColor(0x12121a)
@@ -116,92 +115,112 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
     return exhibit
   })
 
-  let selected = portraits.findIndex(p=>p.id==='nana')
-  let view:View = 'Hall'
-  let disposed = false
-  let frame = 0
-  let last = 0
-  let angle = 0
-  let pitch = 0
-  let walking = false
-  let transition = 0
-  const start = new PerspectiveCamera()
-  const keys = new Set<string>()
-  const velocity = new Vector3()
-  const destination = new PerspectiveCamera()
-  const end = destination.position
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const order=['nana','papa','gf-mom','tina','noah']
+    .map(id=>portraits.findIndex(item=>item.id===id)).filter(i=>i>=0)
+  let selected=order[0]
+  let disposed=false
+  let frame=0
+  let last=0
+  let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  let covered=false
+  let elapsed=-7
+  let transition=0
+  const start=new PerspectiveCamera()
+  const next=new PerspectiveCamera()
   const pickable: Mesh[] = []
-  // The uploaded assembly uses a 928.4-unit column and a 110.5-unit bust foot.
   const scale=2.65/928.4
   const heights=portraits.map(()=>.96)
   const statuses = portraits.map<Status>(() => 'loading')
   const abort = new AbortController()
 
-  function walk(dt:number) {
-    const axis=(a:string,b:string)=>Number(keys.has(a))-Number(keys.has(b))
-    const motion=new Vector3(axis('d','a'),0,axis('s','w')).normalize()
-    motion.applyAxisAngle(new Vector3(0,1,0),angle).multiplyScalar(3.4)
-    velocity.lerp(motion,reduced.matches?1:1-Math.exp(-12*dt))
-    end.addScaledVector(velocity,dt)
-    // Slide along the plinths rather than walking through a sculpture.
-    for(const item of portraits) {
-      const dx=end.x-item.x, dz=end.z-item.z
-      const distance=Math.hypot(dx,dz)
-      if(distance>0 && distance<1.25) {
-        end.x=item.x+dx*1.25/distance
-        end.z=item.z+dz*1.25/distance
-      }
+  const smooth=(v:number)=>v*v*(3-2*v)
+  const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+  function neighbor(delta:number) {
+    const ready=order.filter(i=>statuses[i]==='ready')
+    return ready[(ready.indexOf(selected)+delta+ready.length)%ready.length] ?? selected
+  }
+
+  // All travel between exhibits starts and ends in the unobstructed center aisle.
+  function aisle(cam:PerspectiveCamera,i:number) {
+    const item=portraits[i]
+    cam.position.set(0,2.05,item.z+(item.x?2.85:3.9))
+    cam.lookAt(item.x,2.05,item.z)
+  }
+  function blend(from:PerspectiveCamera,to:PerspectiveCamera,t:number) {
+    camera.position.lerpVectors(from.position,to.position,t)
+    camera.quaternion.slerpQuaternions(from.quaternion,to.quaternion,t)
+  }
+  function compose() {
+    const item=portraits[selected]
+    const h=heights[selected]
+    const narrow=Math.max(0,Math.min(1,(1.25-camera.aspect)/.75))
+    camera.fov=49+17*narrow
+    camera.updateProjectionMatrix()
+    if(elapsed<0) {
+      const t=smooth(1+elapsed/7)
+      const halfWidth=camera.aspect*Math.tan(camera.fov*Math.PI/360)
+      const entrance=2+Math.max(4,Math.min(8.8,3.76/halfWidth))
+      camera.position.set(0,2.12-.07*t,mix(entrance,-2.6,t))
+      camera.lookAt(0,2.05,-6.5)
+    } else if(elapsed>=16) {
+      aisle(camera,selected)
+      aisle(next,neighbor(1))
+      blend(camera,next,smooth((elapsed-16)/4))
+    } else {
+      // Rise from the full column, sweep across the face, then ease back out.
+      const approach=smooth(Math.min(1,elapsed/3.5,(16-elapsed)/3.5))
+      const sweep=smooth(Math.max(0,Math.min(1,(elapsed-3)/10)))
+      const yaw=item.facing+mix(-.88,.88,sweep)
+      const distance=h*(1.84-.43*Math.sin(sweep*Math.PI))*(1+.35*narrow)
+      aisle(camera,selected)
+      camera.position.lerp(next.position.set(
+        item.x+Math.sin(yaw)*distance,
+        2.65+h*(.48+.4*sweep),
+        item.z+Math.cos(yaw)*distance
+      ),approach)
+      camera.lookAt(item.x,mix(2.05,2.65+h*.57,approach*(2-approach)),item.z)
     }
-    end.x=Math.max(-3,Math.min(3,end.x))
-    end.z=Math.max(-5.2,Math.min(10.8,end.z))
+    if(transition>0) {
+      const t=smooth(transition/1.5)
+      camera.position.lerp(start.position,t)
+      camera.quaternion.slerp(start.quaternion,t)
+    }
+  }
+  function notify() {
+    report(statuses[selected],elapsed<0 ? -1 : selected,playing)
   }
   function draw(now:number) {
-    frame = 0
-    if(disposed) return
-    const dt=Math.max(0,Math.min((now-last)/1000,.08))
+    frame=0
+    if(disposed || covered || document.hidden) return
+    const dt=last ? Math.min(.35,(now-last)/1000) : 0
     last=now
-    const moving=keys.size>0 || velocity.lengthSq()>.001
-    if(moving) walk(dt)
-    if(transition>0 && !reduced.matches) {
-      const t=Math.min(1,(now-transition)/1400)
-      const ease=t*t*(3-2*t)
-      camera.position.lerpVectors(start.position,end,ease)
-      camera.quaternion.slerpQuaternions(start.quaternion,destination.quaternion,ease)
-      if(t===1) transition=0
-    } else {
-      const amount=reduced.matches?1:1-Math.exp(-dt*15)
-      camera.position.lerp(end,amount)
-      camera.quaternion.slerp(destination.quaternion,amount)
+    const touring=playing && statuses[selected]==='ready'
+    if(transition>0) transition=Math.max(0,transition-dt)
+    else if(touring) {
+      const intro=elapsed<0
+      elapsed+=dt
+      if(elapsed>=20) {
+        selected=neighbor(1)
+        elapsed-=20
+        notify()
+      } else if(intro && elapsed>=0) notify()
     }
+    compose()
     renderer.render(scene,camera)
-    if((transition && !reduced.matches) || moving || camera.position.distanceTo(end)+camera.quaternion.angleTo(destination.quaternion)>.0005) frame=requestAnimationFrame(draw)
+    if(touring || transition>0) frame=requestAnimationFrame(draw)
   }
   function invalidate() {
-    if (!frame && !disposed) {
-      last=performance.now()
-      frame=requestAnimationFrame(draw)
-    }
+    if(frame || disposed || covered || document.hidden) return
+    last=0
+    frame=requestAnimationFrame(draw)
   }
-  function pose(snap=false) {
-    const item=portraits[selected]
-    const narrow=Math.max(0,Math.min(1,(1.3-camera.aspect)/.65))
-    camera.fov=view==='Portrait' ? 65+8*narrow : 49+14*narrow
-    camera.updateProjectionMatrix()
-    if(view==='Hall') {
-      const halfWidth=camera.aspect*Math.tan(camera.fov*Math.PI/360)
-      if(!walking) end.set(0,2.12,2+Math.max(3.7,Math.min(8.8,3.76/halfWidth)))
-      destination.rotation.set(pitch,angle,0,'YXZ')
-    } else {
-      const detail=view==='Detail'
-      const height=heights[selected]
-      const y=detail ? 2.65+height*.56 : (2.65+height)*.477
-      const distance=(detail ? height*1.65 : (2.65+height)*1.245) * (1-.075*narrow)
-      const yaw=item.facing+angle
-      end.set(item.x+distance*Math.sin(yaw),y+.1+pitch,item.z+distance*Math.cos(yaw))
-      destination.lookAt(item.x,y,item.z)
-    }
-    if(snap) { transition=0; camera.position.copy(end); camera.quaternion.copy(destination.quaternion) }
+  function jump(i:number) {
+    start.position.copy(camera.position)
+    start.quaternion.copy(camera.quaternion)
+    transition=matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.5
+    selected=i<0?order[0]:i
+    elapsed=i<0 ? -7 : playing ? 4 : 8
+    notify()
     invalidate()
   }
   function resize() {
@@ -209,8 +228,13 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
     if(!w || !h) return
     renderer.setSize(w,h,false)
     camera.aspect=w/h
-    pose(true)
+    invalidate()
   }
+  function visibility() {
+    last=0
+    invalidate()
+  }
+  document.addEventListener('visibilitychange',visibility)
   const size = new ResizeObserver(resize)
   size.observe(canvas)
   resize()
@@ -256,12 +280,15 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
       mesh.rotation.y=item.yaw
       pickable.push(mesh)
       statuses[i]='ready'
-      if(selected===i && view!=='Hall') pose()
     } catch {
       if(disposed) return
       statuses[i]='failed'
     }
-    if(selected===i) report(statuses[i])
+    if(statuses[selected]==='failed' && statuses.includes('ready')) {
+      selected=neighbor(1)
+      elapsed=0
+    }
+    notify()
     invalidate()
   }
 
@@ -281,55 +308,31 @@ export function createHall(canvas: HTMLCanvasElement, report: (status:Status) =>
   void installPedestals().catch(()=>{
     if(disposed) return
     statuses.fill('failed')
-    report('failed')
+    notify()
   })
-  const stop=()=>keys.clear()
-  window.addEventListener('blur',stop)
+  notify()
   return {
     pick(x:number,y:number) {
       const rect=canvas.getBoundingClientRect()
       const ray=new Raycaster()
       ray.setFromCamera(new Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera)
       const hit=ray.intersectObjects(pickable,false)[0]
-      return hit ? exhibits.findIndex(exhibit=>exhibit===hit.object.parent) : -1
+      const i=hit ? exhibits.findIndex(exhibit=>exhibit===hit.object.parent) : -1
+      return statuses[i]==='ready' ? i : -1
     },
-    select(i:number,mode:View) {
-      keys.clear()
-      velocity.setScalar(0)
-      transition=reduced.matches?0:performance.now()
-      start.position.copy(camera.position)
-      start.quaternion.copy(camera.quaternion)
-      walking=false
-      selected=i
-      view=mode
-      angle=pitch=0
-      report(statuses[i])
-      pose()
+    jump,
+    step(delta:number) { jump(neighbor(delta)) },
+    toggle() {
+      playing=!playing
+      notify()
+      invalidate()
     },
-    rotate(dx:number,dy:number) {
-      if(view==='Hall') {
-        walking=true
-        angle+=dx
-        pitch=Math.max(-1.2,Math.min(1.2,pitch+dy))
-      } else {
-        const limit=portraits[selected].x ? 1.28 : .95
-        angle=Math.max(-limit,Math.min(limit,angle-dx))
-        pitch=Math.max(-1,Math.min(1.35,pitch+dy))
-      }
-      pose()
+    cover(value:boolean) {
+      covered=value
+      visibility()
     },
-    move(key:string,pressed:boolean) {
-      if(view!=='Hall') return
-      if(pressed) {
-        transition=0
-        walking=true
-        keys.add(key)
-        invalidate()
-      } else keys.delete(key)
-    },
-    stop,
     dispose() {
-      window.removeEventListener('blur',stop)
+      document.removeEventListener('visibilitychange',visibility)
       disposed=true
       abort.abort()
       size.disconnect()
